@@ -20,7 +20,7 @@ const 签 = (t, 色 = '') => `<span class="lb ${esc(色)}">${esc(t)}</span>`;
 function 件(w, 号) {
   if (w.type === 'kpis') return `${w.title ? `<h4>${esc(w.title)}</h4>` : ''}<div class="ks">${(w.items || []).map(大数).join('')}</div>`;
   if (w.type === 'table') { 表们[号] = w; return 表(w, 号); }
-  if (w.type === 'bars') return `${w.title ? `<h4>${esc(w.title)}</h4>` : ''}<div class="bs">${(w.items || []).map(b => `<div><span>${esc(b.label)}</span><b>${esc(b.text || '')}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}<svg width="100%" height="8" aria-hidden="true"><rect class="t0" width="100%" height="8" rx="4"/><rect class="${esc(b.tone || '')}" width="${Math.max(.6, Math.min(100, (数值(b.value) || 0) * 100)).toFixed(1)}%" height="8" rx="4"/></svg></div>`).join('')}</div>${w.note ? 注([w.note], 号) : ''}`;
+  if (w.type === 'bars') return `${w.title ? `<h4>${esc(w.title)}</h4>` : ''}<div class="bs">${(w.items || []).map(b => `<div><span>${连(b.label)}</span><b>${esc(b.text || '')}</b>${b.sub ? `<small>${连(b.sub)}</small>` : ''}<svg width="100%" height="8" aria-hidden="true"><rect class="t0" width="100%" height="8" rx="4"/><rect class="${esc(b.tone || '')}" width="${Math.max(.6, Math.min(100, (数值(b.value) || 0) * 100)).toFixed(1)}%" height="8" rx="4"/></svg></div>`).join('')}</div>${w.note ? 注([w.note], 号) : ''}`;
   if (w.type === 'tiers') { const i = w.items || []; return `${w.title ? `<h4>${esc(w.title)}</h4>` : ''}<div class="ts">${i.map(t => `<button type="button" class="${esc(t.tone || '')}" data-a="释" data-v="${esc(t.title || '')}"><b>${esc(t.label)}</b><small>${esc(t.sub || '')}</small></button>`).join('')}</div>${(w.legend || []).length ? `<div class="lg">${w.legend.map(l => `<span><i class="${esc(l.tone || '')}"></i>${esc(l.text)}<b>${i.filter(x => x.tone === l.tone).length}</b></span>`).join('')}</div>` : ''}`; }
   if (w.type === 'note') return (w.lines || []).length ? (w.title ? `<h4>${esc(w.title)}</h4>` : '') + 注(w.lines, 号) : '';
   if (w.type === 'tag') return `<div>${签(w.text, w.tone)}</div>`;
@@ -30,7 +30,7 @@ function 大数(k) {
   const n = 数值(k.value), 大 = n != null && (k.fmt || 'wan') === 'wan' && k.unit === '万元' && Math.abs(n) >= 1e5, 号 = k.signed ? 正负 : 负;
   const 字 = n == null ? esc(k.value ?? '—') : 大 ? 号(n) + 千(n / 1e4, 2) : 值字(n, k.fmt, k.signed), 位 = n == null ? '' : 大 ? '亿元' : k.unit || '';
   const 色 = k.signed && n != null ? (n < 0 ? 'bad' : n > 0 ? 'ok' : '') : k.tone || '', 注们 = [...(大 ? [千(n, 2) + ' 万元'] : []), ...(Array.isArray(k.sub) ? k.sub : [k.sub])].filter(s => s && !(大 && /^约 [\d.,-]+ 亿元$/.test(s)));
-  const 内 = `<small>${esc(k.label)}${k.hint ? 图('知', 13, 2) : ''}</small><b>${字}<i>${esc(位)}</i></b>${注们.map(s => `<em>${esc(s)}</em>`).join('')}`;
+  const 内 = `<small>${连(k.label)}${k.hint ? 图('知', 13, 2) : ''}</small><b>${字}<i>${esc(位)}</i></b>${注们.map(s => `<em>${连(s)}</em>`).join('')}`;
   return k.hint ? `<button type="button" class="k ${esc(色)}" data-a="释" data-v="${esc(k.hint)}">${内}</button>` : `<div class="k ${esc(色)}">${内}</div>`;
 }
 /* 说明长了先露两行，点一下全展开 */
@@ -43,24 +43,67 @@ function 格子(c, r, 宽) {
   const n = 数值(v); if (n == null) return `<td class="nil">${typeof v === 'string' && v ? esc(v) : '—'}</td>`;
   return `<td class="${n ? 格类(c, n) : 'nil'}">${值字(n, c.fmt, c.signed, true)}${宽 && 宽[c.key] ? `<svg width="100%" height="3" aria-hidden="true"><rect class="${n < 0 ? 'ng' : 's'}" width="${(Math.abs(n) / 宽[c.key] * 100).toFixed(1)}%" height="3" rx="1.5"/></svg>` : ''}</td>`;
 }
+/* 列名怎么排。电脑上一行放得下的列名，手机上放不下，让它自己折会掉下来一个字，所以在这里定好从哪儿断：
+   ① 「甲·笔」后面紧跟着同一件事的金额 → 并成两层，上面写一次名字，下面分「笔｜万元」
+   ② 「乙·笔」→ 单位放第二行；带括号的，括号放第二行；「其中……」太长的，「其中」单放一行
+   ③ 还放不下的按词断，挑最靠中间的地方 */
+const 宽字 = s => [...s].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? .55 : 1), 0);
+let 刀 = null; try { 刀 = new Intl.Segmenter('zh', {granularity: 'word'}); } catch (e) { /* 老系统没有分词，就按原来的折 */ }
+const 词位 = s => 刀 ? [...刀.segment(s)].map(x => x.index).filter(i => i > 1 && i < s.length - 1) : [];
+const 是钱 = c => !c.fmt || c.fmt === 'wan';
+function 断名(s) {
+  let m = /^(.+)·(.{1,2})$/.exec(s); if (m) return [m[1], m[2]];
+  m = /^(.+?)[（(](.+)[）)]$/.exec(s); if (m) return [m[1], `(${m[2]})`];
+  if (宽字(s) <= 6.7) return [s];
+  if (/^其中.{3,}/.test(s)) return ['其中', s.slice(2)];
+  const 中 = s.length / 2, 好 = 词位(s).sort((a, b) => Math.abs(a - 中) - Math.abs(b - 中))[0] || Math.ceil(中);
+  return [s.slice(0, 好), s.slice(好)];
+}
+/* 哪两列是一件事的笔数和金额：{第几列: [合起来叫什么, 单位]} */
+function 成对(列) {
+  const 对 = {};
+  for (let i = 1; i < 列.length - 1; i++) {
+    const m = /^(.+)·(.{1,2})$/.exec(列[i].label), 后 = 列[i + 1]; if (!m || !是钱(后)) continue;
+    const 名 = 后.label.replace(/金额$/, ''); if (名.startsWith(m[1]) || 名.endsWith(m[1])) 对[i] = [名, m[2]];
+  }
+  return 对;
+}
+function 表头(列) {
+  const 对 = 成对(列), 两层 = Object.keys(对).length > 0, 末 = 列.length - 1; let 上 = '', 下 = '';
+  for (let i = 0; i <= 末; i++) {
+    const c = 列[i], z = i === 末 ? ' z' : '', 跨 = 两层 ? ' rowspan="2"' : '';
+    if (对[i]) { const zz = i + 1 === 末 ? ' z' : ''; 上 += `<th class="g${zz}" colspan="2" scope="colgroup"><span>${esc(对[i][0])}</span></th>`; 下 += `<th scope="col">${esc(对[i][1])}</th><th class="${zz}" scope="col">万元</th>`; i++; continue; }
+    if (!i) { 上 += `<th class="a"${跨} scope="col">${esc(c.label)}</th>`; continue; }
+    const 行 = 两层 && 是钱(c) ? [c.label, '万元'] : 断名(c.label);
+    上 += `<th class="${c.fmt === 'text' || c.fmt === 'tag' ? 'l' : ''}${z}"${跨} scope="col">${行.map(esc).join('<br>')}</th>`;
+  }
+  return `<thead${两层 ? ' class="two"' : ''}><tr>${上}</tr>${两层 ? `<tr>${下}</tr>` : ''}</thead>`;
+}
+/* 小字和名字折行：只在词和词之间断（样式里配 keep-all），数字和单位不拆开，最后不剩一个字 */
+function 连(s) {
+  s = String(s).replace(/([\d%]) (?=[万亿笔户天分家个])/g, '$1\u00a0'); const 汉 = /[\u4e00-\u9fff]/; let 出 = '', 前 = 0;
+  if (s.length > 5) for (const i of 词位(s)) if (汉.test(s[i - 1]) && 汉.test(s[i]) && 汉.test(s[i + 1])) { 出 += esc(s.slice(前, i)) + '<wbr>'; 前 = i; }
+  return 出 + esc(s.slice(前));
+}
+
 function 表(w, 号) {
   const s = 表态[号] || (表态[号] = {排: 0, 全: false}), 列 = w.columns || [], 首 = 列[0], 法 = (w.sorts || [])[s.排];
   let 行 = (w.rows || []).map((r, i) => [r, i]);
   if (法) 行.sort(([a], [b]) => { const x = 数值(a[法.key]), y = 数值(b[法.key]); return x == null || y == null ? (x == null) - (y == null) : 法.desc ? y - x : x - y; });
   const 全 = 行.length; if (w.top && !s.全) 行 = 行.slice(0, w.top);
   const 宽 = {}; for (const c of 列) if (c.bar) 宽[c.key] = Math.max(0, ...行.map(([r]) => Math.abs(数值(r[c.key]) || 0)));
-  const 排 = (r, 类, 址, 子 = 0, 条 = null) => `<tr class="${类}" data-a="表行" data-v="${esc(址)}"><th scope="row">${esc(r[首.key] ?? '')}${子 ? `<small>${子} 项</small>` : ''}</th>${列.slice(1).map(c => 格子(c, r, 条)).join('')}</tr>`;
+  const 排 = (r, 类, 址, 子 = 0, 条 = null) => `<tr class="${类}" data-a="表行" data-v="${esc(址)}"><th class="a" scope="row">${连(r[首.key] ?? '')}${子 ? `<small>${子} 项</small>` : ''}</th>${列.slice(1).map(c => 格子(c, r, 条)).join('')}</tr>`;
   const 体 = 行.map(([r, i]) => { const 子 = r.children || []; return 排(r, '', `${号}|${i}`, w.fold ? 子.length : 0, 宽) + (w.fold ? '' : 子.map((x, j) => 排(x, 'ch', `${号}|${i}|${j}`)).join('')); }).join('');
   const 长名 = 行.some(([r]) => String(r[首.key] ?? '').length > 5);
   return `${w.title ? `<h4>${esc(w.title)}</h4>` : ''}${(w.sorts || []).length > 1 ? `<div class="so" data-x="${esc(号)}s">${w.sorts.map((x, i) => `<button type="button" data-a="表排" data-v="${esc(号)}|${i}" class="${i === s.排 ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : ''}
-    <div class="tw${长名 ? ' ln' : ''}" data-x="${esc(号)}"><table><thead><tr>${列.map((c, i) => `<th class="${i && (c.fmt === 'text' || c.fmt === 'tag') ? 'l' : ''}">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${体}</tbody>${w.total ? `<tfoot>${排(w.total, '', `${号}|t`)}</tfoot>` : ''}</table></div>
+    <div class="tw${长名 ? ' ln' : ''}" data-x="${esc(号)}"><table>${表头(列)}<tbody>${体}</tbody>${w.total ? `<tfoot>${排(w.total, '', `${号}|t`)}</tfoot>` : ''}</table></div>
     ${w.top && 全 > w.top ? `<button type="button" class="more" data-a="表全" data-v="${esc(号)}">${s.全 ? `收起，只看前 ${w.top} 个` : `展开全部 ${全} 个`}</button>` : ''}${w.note ? 注([w.note], 号 + 'n') : ''}`;
 }
 /* 点一行：整行的数一条条列出来，照原表留两位小数；底下有分项的接着列 */
 function 行细(址) {
   const [号, i, j] = 址.split('|'), w = 表们[号]; if (!w) return;
-  const 上 = i === 't' ? w.total : w.rows[+i], r = j == null ? 上 : 上.children[+j], [首, ...列] = w.columns, 子 = r.children || [], 名 = c => c.label.startsWith('其中');
-  let h = `<dl class="kv">${列.map(c => { const v = r[c.key], n = c.fmt === 'text' || c.fmt === 'tag' ? null : 数值(v); return `<div class="${名(c) ? 'in1' : ''}${n == null && String(v ?? '').length > 14 ? ' up' : ''}"><dt>${esc(c.label)}</dt><dd class="${n ? 格类(c, n) : ''}">${c.fmt === 'tag' && v ? 签(v, (c.tags || {})[v]) : n != null ? 值字(n, c.fmt, c.signed) : esc(v == null || v === '' ? '—' : v)}</dd></div>`; }).join('')}</dl>`;
+  const 上 = i === 't' ? w.total : w.rows[+i], r = j == null ? 上 : 上.children[+j], [首, ...列] = w.columns, 子 = r.children || [], 名 = c => c.label.startsWith('其中'), 对 = 成对(w.columns);
+  let h = `<dl class="kv">${列.map((c, k) => { const v = r[c.key], n = c.fmt === 'text' || c.fmt === 'tag' ? null : 数值(v); return `<div class="${名(c) ? 'in1' : ''}${n == null && String(v ?? '').length > 14 ? ' up' : ''}"><dt>${esc(对[k + 1] ? 对[k + 1].join('·') : c.label)}</dt><dd class="${n ? 格类(c, n) : ''}">${c.fmt === 'tag' && v ? 签(v, (c.tags || {})[v]) : n != null ? 值字(n, c.fmt, c.signed) : esc(v == null || v === '' ? '—' : v)}</dd></div>`; }).join('')}</dl>`;
   if (子.length) { const z = 号 + '子'; delete 表态[z]; 表们[z] = {columns: [{...首, label: '分开看'}, ...w.columns.slice(1)], rows: 子, 上: [w.上, r[首.key]].filter(Boolean).join(' · ')}; h += `<div class="card pn sub">${表(表们[z], z)}</div>`; }
   const 万 = w.columns.some(c => !c.fmt || c.fmt === 'wan'); 纸(头(r[首.key] ?? '', [j == null ? w.上 : 上[首.key], 万 ? '金额单位：万元' : ''].filter(Boolean).join('　')) + h + '<div class="foot one"><button type="button" class="btn" data-a="收">关上</button></div>', () => false);
 }
