@@ -14,6 +14,7 @@ const 时 = t => { const d = new Date(t); return (日(d) === 日() ? '' : `${p2(
 let 配 = null, 钥 = null, 令牌 = '';
 let 态 = null;                       // 电脑写来的最新一份
 let 队 = [];                         // 我点过的：{号, 令, 况: 待发|已发|成|败, 话}
+let 闻 = [];                         // 电脑那边的变化：{于, 时间, 题, 文, 编号, 读}
 let 页 = '事项', 看着 = null;         // 看着＝打开着的那件事的编号
 let 标 = null, 网 = 'ok', 错话 = '', 装 = null, 忙 = false, 送着 = false, 钟 = 0;
 
@@ -72,9 +73,11 @@ async function 取() {
       const 盒 = await r.json();
       let 新;
       try { 新 = await 开(盒, 'state'); } catch (e) { 网 = 'err'; 错话 = '电脑换过密码，要重新扫码配对'; return; }
+      const 前 = 态;
       标 = r.headers.get('ETag'); 网 = 'ok'; 错话 = '';
       态 = 新; 存.set('state', JSON.stringify(盒));
-      await 对账();
+      const 说过 = await 对账();
+      await 比(前, 说过);
     }
   } catch (e) { 网 = 'off'; 错话 = '现在连不上网，点的会先存着'; }
   finally { 忙 = false; 画(); }
@@ -89,7 +92,26 @@ async function 对账() {
     说(x.好 ? `电脑：${x.话}` : `没办成：${x.话}`, !x.好);
   }
   if (变) await 存队();
+  return 变;
 }
+/* 跟上一份比，挑出不是我在手机上点的变化。隔几个小时再打开，也是跟上次看到的比 */
+async function 比(前, 说过) {
+  if (!前) return;
+  const 旧 = new Map([...前.进行, ...前.已结].map(d => [d.编号, d])), 新 = [], 同 = (a, b) => a.时间 === b.时间 && a.来源 === b.来源 && a.内容 === b.内容;
+  for (const d of [...态.进行, ...态.已结]) {
+    const o = 旧.get(d.编号), 加 = (文, 时间) => 新.push({于: Date.now(), 时间, 题: d.标题, 文, 编号: d.编号, 读: String(看着) === String(d.编号)});
+    if (!o || o.标题 !== d.标题 && o.建于 !== d.建于) { if (!队.some(q => q.令.做 === '落' && q.令.标题 === d.标题)) 加('新增的一件', ''); continue; }
+    let k = d.记录.findIndex((x, i) => o.记录.length && 同(x, o.记录[0]) && d.记录.slice(i).every((y, j) => !o.记录[j] || 同(y, o.记录[j])));
+    if (k < 0) k = o.记录.length ? 0 : d.记录.length;            // 上次那条找不着了＝电脑上整个重建过，不逐条说
+    for (const x of d.记录.slice(0, k).reverse()) if (x.来源 !== '手机') 加(x.内容, x.时间);
+  }
+  if (!新.length) return;
+  闻 = [...闻, ...新].slice(-40); await 存闻();
+  const 话 = 新.length === 1 ? `电脑：${新[0].文}「${新[0].题}」` : `电脑上有 ${新.length} 处变化，在「动态」里看`;
+  setTimeout(() => { if (钥) 说(话, false, 6000); }, 说过 ? 2700 : 0);
+}
+async function 存闻() { 存.set('news', JSON.stringify(await 锁(闻, 'news'))); }
+function 读(no) { let 变 = false; for (const x of 闻) if (!x.读 && (no == null || String(x.编号) === String(no))) x.读 = 变 = true; if (变) 存闻(); }
 async function 存队() { 队 = 队.slice(-40); 存.set('queue', JSON.stringify(await 锁(队, 'queue'))); }
 
 async function 点(令) {
@@ -163,7 +185,7 @@ const 图 = {
 function 卡(d) {
   const n = 差(d.期限), k = d.回执, 结 = d.状态 !== '进行中';
   return `<button class="card" data-a="看" data-no="${esc(d.编号)}"><div class="top">${结 ? `<span>${esc((d.结于 || '').slice(5, 10))} ${esc(d.状态)}</span>` : `<span class="due ${期色(n)}">${期话(n)}</span>${d.期限 ? `<span>${d.期限.slice(5)}</span>` : ''}`}
-    <span class="r">${d.等 ? '<span class="wait">等电脑记下</span>' : esc(d.类别)}</span></div>
+    <span class="r">${d.等 ? '<span class="wait">等电脑记下</span>' : `${闻.some(x => !x.读 && x.编号 === d.编号) ? '<span class="news">有变化</span> ' : ''}${esc(d.类别)}`}</span></div>
     <h3>${esc(d.标题)}</h3>${d.谁办 ? `<p>${esc(d.谁办)}</p>` : ''}
     ${k ? `<div class="seg">${k.格.map(g => `<i class="${格色[g.状态] || ''}"></i>`).join('')}</div><div class="segt">见到 ${k.收到}/${k.应收} 家</div>` : ''}</button>`;
 }
@@ -189,11 +211,13 @@ function 画() {
   } else if (页 === '已办结') 体 = 现().已结.map(卡).join('') || '<div class="empty">最近两周没有办结的</div>';
   else {
     const 况 = q => q.况 === '成' ? `<span class="ok">电脑：${esc(q.话)}</span>` : q.况 === '败' ? `<span class="bad">没办成：${esc(q.话)}</span>` : q.况 === '已发' ? '<span class="go">进了信箱，等电脑来取</span>' : '<span class="go">还没发出去，有网自动发</span>';
-    体 = (队.length ? `<ul class="log">${[...队].reverse().map(q => `<li>${esc(叫(q.令))}<small>${esc(题(q.令))} · ${时(q.令.于)}</small>${况(q)}</li>`).join('')}</ul>` : '<div class="empty">你在手机上点过的，办成没有都在这里</div>')
+    const 流 = [...队.map(q => ({于: q.令.于, h: `<li>${esc(叫(q.令))}<small>${esc(题(q.令))} · 我点的 ${时(q.令.于)}</small>${况(q)}</li>`})),
+      ...闻.map(x => ({于: x.于, h: `<li><span class="news">电脑</span> ${esc(x.文)}<small>${esc(x.题)} · ${esc(x.时间 && x.时间.slice(0, 5) === 日().slice(5) ? x.时间.slice(6) : x.时间 || 时(x.于))}</small></li>`}))].sort((a, b) => b.于 - a.于);
+    体 = (流.length ? `<ul class="log">${流.map(x => x.h).join('')}</ul>` : '<div class="empty">你点过的办成没有、电脑上有什么变化，都在这里</div>')
       + `<div class="sec">这台手机</div>${装 ? '<button class="btn wide" data-a="装">放到手机桌面</button>' : ''}<button class="btn wide" data-a="锁">锁上，下次要输密码</button><button class="btn wide txt" data-a="清">这台手机不用了，清掉配对</button>`;
   }
   const 新 = 头() + `<main class="wrap">${条()}${体}</main>${页 === '事项' && 态 ? `<button class="add" data-a="加" aria-label="新增一件">${图.加}</button>` : ''}
-    <nav class="tabs"><div class="wrap">${[['事项', 图.列], ['已办结', 图.结], ['动态', 图.动]].map(([t, i]) => `<button data-a="页" data-v="${t}" class="${页 === t ? 'on' : ''}">${i}${t}${t === '动态' && 队.some(悬) ? ` <b>${队.filter(悬).length}</b>` : ''}</button>`).join('')}</div></nav>`;
+    <nav class="tabs"><div class="wrap">${[['事项', 图.列], ['已办结', 图.结], ['动态', 图.动]].map(([t, i]) => `<button data-a="页" data-v="${t}" class="${页 === t ? 'on' : ''}">${i}${t}${t === '动态' && 闻.some(x => !x.读) ? ` <b class="dot">${闻.filter(x => !x.读).length}</b>` : ''}</button>`).join('')}</div></nav>`;
   if (app.dataset.v !== '1' || 上画 !== 新) { const y = scrollY; app.innerHTML = 上画 = 新; app.dataset.v = '1'; scrollTo(0, y); }      // 没变化就不动，免得正点着被换掉
   画细();
 }
@@ -215,7 +239,7 @@ function 画细() {
   el.hidden = false;
 }
 let 说钟;
-function 说(t, 坏) { const el = $('#toast'); el.textContent = t; el.className = 'toast on' + (坏 ? ' bad' : ''); clearTimeout(说钟); 说钟 = setTimeout(() => el.className = 'toast', 坏 ? 5000 : 2600); }
+function 说(t, 坏, 久) { const el = $('#toast'); el.textContent = t; el.className = 'toast on' + (坏 ? ' bad' : ''); clearTimeout(说钟); 说钟 = setTimeout(() => el.className = 'toast', 久 || (坏 ? 5000 : 2600)); }
 
 /* ---------------------------------------------------------------- 弹出来填的 */
 let 应 = null;
@@ -243,9 +267,9 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const a = b.dataset.a, no = 看着, d = no != null ? 找(no) : null;
-  if (a === '页') { 页 = b.dataset.v; scrollTo(0, 0); 画(); }
+  if (a === '页') { 页 = b.dataset.v; if (页 === '动态') 读(); scrollTo(0, 0); 画(); }
   else if (a === '刷') { 说(错话 || '正在看信箱'); await 取(); 送(); }
-  else if (a === '看') { 看着 = b.dataset.no; history.pushState({层: 1}, ''); $('#sheet').scrollTop = 0; 画细(); }
+  else if (a === '看') { 看着 = b.dataset.no; 读(看着); history.pushState({层: 1}, ''); $('#sheet').scrollTop = 0; 画细(); }
   else if (a === '回' || a === '算了') history.back();
   else if (a === '填期') $('#qx').value = b.dataset.v;
   else if (a === '办结') 问('办结', d.标题, '<label for="n1">说明（可以不写）</label><input id="n1" name="说明" maxlength="150" autocomplete="off">', '办结', f => { 点({做: '办结', 编号: d.编号, 说明: f.说明}); });
@@ -271,8 +295,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) clear
 addEventListener('online', () => { if (钥) 取().then(送); });
 
 /* ---------------------------------------------------------------- 开门 */
-async function 上锁() { 钥 = null; 令牌 = ''; 态 = null; 标 = null; 队 = []; 看着 = null; clearTimeout(钟); await 库(s => s.clear()).catch(() => {}); 门(); }
-async function 清掉() { for (const k of ['cfg', 'state', 'queue']) 存.del(k); 配 = null; await 上锁(); }
+async function 上锁() { 钥 = null; 令牌 = ''; 态 = null; 标 = null; 队 = []; 闻 = []; 看着 = null; clearTimeout(钟); await 库(s => s.clear()).catch(() => {}); 门(); }
+async function 清掉() { for (const k of ['cfg', 'state', 'queue', 'news']) 存.del(k); 配 = null; await 上锁(); }
 async function 验期() { const x = await 库(s => s.get('k')).catch(() => null); if (!x || x.到 < Date.now()) 上锁(); }
 
 async function 进(k) {
@@ -280,6 +304,7 @@ async function 进(k) {
   钥 = k;
   try { 态 = await 开(JSON.parse(存.get('state')), 'state'); } catch (e) { 态 = null; }
   try { 队 = await 开(JSON.parse(存.get('queue')), 'queue'); } catch (e) { 队 = []; }
+  try { 闻 = await 开(JSON.parse(存.get('news')), 'news'); } catch (e) { 闻 = []; }
   页 = '事项'; 画();
   await 取(); 送(); 转();
 }
@@ -312,7 +337,7 @@ function 门(话 = '') {
     try {
       const x = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
       if (!/^[\w.-]+\/[\w.-]+$/.test(x.r) || !x.s || !x.t || !(x.n >= 100000 && x.n <= 5e6)) throw 0;
-      if (存.get('cfg') !== JSON.stringify(x)) { 存.del('state'); 存.del('queue'); await 库(s => s.clear()).catch(() => {}); }
+      if (存.get('cfg') !== JSON.stringify(x)) { 存.del('state'); 存.del('queue'); 存.del('news'); await 库(s => s.clear()).catch(() => {}); }
       存.set('cfg', JSON.stringify(x));
     } catch (e) { 说('二维码不完整，重新扫一次', true); }
     history.replaceState(null, '', location.pathname);
