@@ -5,6 +5,7 @@
 const 存 = {get: k => localStorage.getItem('mlink.' + k), set: (k, v) => localStorage.setItem('mlink.' + k, v), del: k => localStorage.removeItem('mlink.' + k)};
 const 免输 = 12 * 3600e3;             // 输过一次密码，这台手机上 12 小时内不用再输
 let 配 = null, 钥 = null, 令牌 = '', 态 = null, 队 = [], 闻 = [];
+let 数 = null, 数静 = false, 数坏 = 0;     // 数＝经营数（data.json）；数静＝刚配对，头一回不提醒
 let 标 = null, 网 = 'ok', 错话 = '', 装 = null, 忙 = false, 送着 = false, 钟 = 0;
 
 /* ---------------------------------------------------------------- 锁 */
@@ -68,8 +69,23 @@ async function 取() {
       await 对账();
       await 比(前);
     }
+    if (用 === 钥 && 网 === 'ok') await 取数();
   } catch (e) { 网 = 'off'; 错话 = '现在连不上网，点的会先存着'; }
   finally { 忙 = false; 画(); }
+}
+/* 经营数：state.json 里带着版本号，变了才来取。取不到不影响事项，过一会儿再试 */
+async function 取数() {
+  const 要 = 态 && 态.数;
+  if (要 === '' && 数 && 数.线) { 数 = {响: 数.响}; 存.set('data', JSON.stringify(await 锁(数, 'data'))); }      // 电脑上停了：数清掉，只记着上回响到哪天
+  if (!要 || 数 && 数.版 === 要 || Date.now() - 数坏 < 8000) return;
+  const 用 = 钥; let 盒, 新;
+  try { const r = await 调('GET', '/contents/data.json', null, {Accept: 'application/vnd.github.raw+json'}); 盒 = r.ok ? await r.json() : null; 新 = 盒 && await 开(盒, 'data'); } catch (e) { 新 = null; }
+  if (用 !== 钥) return;
+  if (!新 || 新.版 !== 要) { 数坏 = Date.now(); return; }
+  const 响 = !数静 && 新.响 && 新.响 !== (数 && 数.响); 数 = 新; 数静 = false; 存.set('data', JSON.stringify(盒));
+  if (!响) return;
+  闻.forEach(x => { if (x.编号 === 数号) x.读 = true; });
+  const x = [{于: Date.now(), 时间: '', 题: 新.话, 文: 新.题, 编号: 数号, 读: false}]; 闻 = [...闻, ...x].slice(-40); await 存闻(); setTimeout(() => { if (钥) 来消息(x); }, 0);
 }
 /* 电脑换了一把新口令，会跟着事项一起锁好送来，这里悄悄换上，不用重新扫码 */
 async function 换令牌(新) {
@@ -151,11 +167,11 @@ function 转() {
 
 const 后端 = {
   原生: false, 能装: false,
-  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 设: {外观: 存.get('look') || '自动', 版本: '网页版 2.1'}}),
+  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 数排: 存.get('sort') || '支行', 版本: '网页版 2.2'}}),
   点, 读, 栏: 色 => { $('meta[name=theme-color]').content = 色 === '绿' ? '#004A20' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); },
   async 撤(号) { const i = 队.findIndex(q => q.号 === 号 && q.况 === '待发' && !q.在发); if (i < 0) return false; 队.splice(i, 1); await 存队(); return true; },
   async 刷() { await 取(); 送(); },
-  设(k, v) { if (k === '外观') 存.set('look', v); },
+  设(k, v) { if (k === '外观') 存.set('look', v); else if (k === '数排') 存.set('sort', v); },
   锁: () => 上锁(), 清: () => 清掉(), 震() {}, 去() {},
   装() { if (装) { 装.prompt(); 装 = null; 后端.能装 = false; 画(); } },
   门点(a) { if (a === '清' && confirm('清掉这台手机上的配对？再用要重新扫码。')) 清掉(); else if (a === '应用') location.href = 'intent://pair' + 链 + '#Intent;scheme=matters;package=cn.local.matters;end'; },
@@ -166,8 +182,8 @@ addEventListener('online', () => { if (钥) 取().then(送); });
 
 /* ---------------------------------------------------------------- 开门 */
 let 链 = '';
-async function 上锁() { while (收层()); 钥 = null; 令牌 = ''; 态 = null; 标 = null; 队 = []; 闻 = []; clearTimeout(钟); await 库(s => s.clear()).catch(() => {}); 门(); }
-async function 清掉() { for (const k of ['cfg', 'state', 'queue', 'news']) 存.del(k); 配 = null; await 上锁(); }
+async function 上锁() { while (收层()); 钥 = null; 令牌 = ''; 态 = null; 标 = null; 数 = null; 队 = []; 闻 = []; clearTimeout(钟); await 库(s => s.clear()).catch(() => {}); 门(); }
+async function 清掉() { for (const k of ['cfg', 'state', 'queue', 'news', 'data']) 存.del(k); 配 = null; await 上锁(); }
 async function 验期() { const x = await 库(s => s.get('k')).catch(() => null); if (!x || x.到 < Date.now()) 上锁(); }
 async function 进(k) {
   令牌 = await 开(配.t, 'token', k);          // 密码不对，这一步就打不开
@@ -175,6 +191,7 @@ async function 进(k) {
   try { 态 = await 开(JSON.parse(存.get('state')), 'state'); delete 态.令牌; } catch (e) { 态 = null; }
   try { 队 = (await 开(JSON.parse(存.get('queue')), 'queue')).map(q => ({...q, 在发: false})); } catch (e) { 队 = []; }
   try { 闻 = await 开(JSON.parse(存.get('news')), 'news'); } catch (e) { 闻 = []; }
+  try { 数 = await 开(JSON.parse(存.get('data')), 'data'); } catch (e) { 数 = null; } 数静 = !态;
   页 = '事项'; 上画 = ''; 画();
   await 取(); 送(); 转();
 }
@@ -208,7 +225,7 @@ function 门(话 = '') {
       const x = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
       if (!/^[\w.-]+\/[\w.-]+$/.test(x.r) || !x.s || !x.t || !(x.n >= 100000 && x.n <= 5e6)) throw 0;
       const 原 = JSON.parse(存.get('cfg') || '{}');
-      if (原.s !== x.s || 原.r !== x.r) { 存.del('state'); 存.del('queue'); 存.del('news'); await 库(s => s.clear()).catch(() => {}); }
+      if (原.s !== x.s || 原.r !== x.r) { 存.del('state'); 存.del('queue'); 存.del('news'); 存.del('data'); await 库(s => s.clear()).catch(() => {}); }
       存.set('cfg', JSON.stringify(x)); 链 = '?p=' + m[1];
     } catch (e) { 说('二维码不完整，重新扫一次', {坏: true}); }
     history.replaceState(null, '', location.pathname);
