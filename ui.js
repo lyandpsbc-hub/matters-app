@@ -187,7 +187,7 @@ function 画() {
   if (!v.开了) return;
   if (手) { 欠画 = true; return; }
   const 新 = `<div class="pg">${页们[页](v)}</div>${v.态 && (页 === '事项' && 筛 !== '已办结') ? `<button class="fab" data-a="加" aria-label="新增一件">${图('加', 27, 2.2)}</button>` : ''}${底栏(v)}`;
-  if (新 !== 上画) { const c = $('.chips'), x = c && c.scrollLeft, y = scrollY; $('#app').innerHTML = 上画 = 新; const c2 = $('.chips'); if (c2 && x) c2.scrollLeft = x; scrollTo(0, y); }
+  if (新 !== 上画) { const c = $('.chips'), x = c && c.scrollLeft, y = scrollY, 横 = {}, 划的 = f => document.querySelectorAll('#app [data-x]').forEach(f); 划的(e => { 横[e.dataset.x] = e.scrollLeft; }); $('#app').innerHTML = 上画 = 新; const c2 = $('.chips'); if (c2 && x) c2.scrollLeft = x; 划的(e => { if (横[e.dataset.x]) e.scrollLeft = 横[e.dataset.x]; }); scrollTo(0, y); }
   后端.栏(看着 != null || 搜 != null ? '底' : 页 === '事项' || 页 === '数据' && v.数 ? '绿' : '底');
   画搜(v); 画细(v);
 }
@@ -231,13 +231,13 @@ function 收层(名, 自己退 = false) {
   x.关(); return true;
 }
 addEventListener('popstate', () => { if (略) { 略--; return; } 收层(null, true); });
-window.appBack = () => { if (收层()) return true; if (页 === '数据' && 数家 !== '全行') { 数家 = '全行'; 画(); return true; } if (页 !== '事项' && 后端.看().开了) { 换页('事项'); return true; } return false; };
+window.appBack = () => { if (收层()) return true; if (页 === '数据' && 数页 !== '总览') { 数页 = '总览'; 画(); scrollTo(0, 0); return true; } if (页 === '数据' && 数家 !== '全行') { 数家 = '全行'; 画(); return true; } if (页 !== '事项' && 后端.看().开了) { 换页('事项'); return true; } return false; };
 function 看(no) { 看着 = no; 后端.读(no); 开层('细', () => { 看着 = null; 画(); }); 画(); }
 function 换页(p) { if (p === 页) { scrollTo({top: 0, behavior: 'smooth'}); if (p === '事项' && 选日 != null) { 选日 = null; 画(); } return; } 滚[页] = scrollY; 页 = p; 上画 = ''; 画(); scrollTo(0, 滚[p] || 0); $('.pg').classList.add('fresh'); }
 
 let 交 = null;
 function 纸(html, 提交) {                       // 底下升起来的一张
-  const el = $('#dlg'), 早 = el.classList.contains('on');
+  const el = $('#dlg'), 早 = el.classList.contains('on'); $('#toast').classList.remove('on');
   el.innerHTML = `<form autocomplete="off">${html}</form>`; 交 = 提交; el.style.transform = '';
   const f = () => { el.classList.add('on'); $('#mask').classList.add('on'); const i = $('[data-f]', el); if (i) { i.focus({preventScroll: true}); if (i.value) i.setSelectionRange(i.value.length, i.value.length); } };      // 先露出来再聚焦，藏着的时候聚不上，键盘就不弹
   if (早) f(); else { el.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(f)); }
@@ -321,7 +321,8 @@ document.addEventListener('click', async e => {
   if (!b || b.disabled) return;
   const a = b.dataset.a, no = b.dataset.no || 看着, d = no != null && no !== '' ? 找(no) : null;
   if (a === '页') { const 去 = b.dataset.v; 换页(去); if (去 === '动态') setTimeout(() => { if (页 === '动态') { 后端.读(); 画(); } }, 1500); else if (去 === '数据' && 有数(后端.看())) { 后端.读(数号); 画(); } }
-  else if (/^(数[指段排翻家选细]|榜项)$/.test(a)) 数点(a, b);
+  else if (/^(数[指段排翻家选细页多]|榜项)$/.test(a)) 数点(a, b);
+  else if (/^(表[行排全]|注开|释)$/.test(a)) 板点(a, b.dataset.v);
   else if (a === '态') 换页('我的');
   else if (a === '刷') { 说('正在看信箱'); await 后端.刷(); const v = 后端.看(); 说(v.网 === 'ok' ? '已经是最新的' : v.错话, {坏: v.网 !== 'ok'}); }
   else if (a === '选日') { const n = +b.dataset.v; 选日 = 选日 === n ? null : n; if (筛 === '已办结') 筛 = '全部'; 后端.震(0); 画(); }

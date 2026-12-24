@@ -22,7 +22,8 @@ async function 锁(o, 签) {
   return {v: 1, iv: b64(iv), ct: b64(new Uint8Array(ct))};
 }
 async function 开(b, 签, k = 钥) {
-  return JSON.parse(dec.decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: u8(b.iv), additionalData: enc.encode(签)}, k, u8(b.ct))));
+  const p = await crypto.subtle.decrypt({name: 'AES-GCM', iv: u8(b.iv), additionalData: enc.encode(签)}, k, u8(b.ct));
+  return JSON.parse(b.z ? await new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : dec.decode(p));      // z＝电脑上先压过再锁的
 }
 /* 免输密码：钥匙存在浏览器里，取不出内容，只能拿来用；到点就删 */
 function 库(做) {
@@ -167,7 +168,7 @@ function 转() {
 
 const 后端 = {
   原生: false, 能装: false,
-  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 数排: 存.get('sort') || '支行', 版本: '网页版 2.2'}}),
+  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 数排: 存.get('sort') || '支行', 版本: '网页版 2.3'}}),
   点, 读, 栏: 色 => { $('meta[name=theme-color]').content = 色 === '绿' ? '#004A20' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); },
   async 撤(号) { const i = 队.findIndex(q => q.号 === 号 && q.况 === '待发' && !q.在发); if (i < 0) return false; 队.splice(i, 1); await 存队(); return true; },
   async 刷() { await 取(); 送(); },

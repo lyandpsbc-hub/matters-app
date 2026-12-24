@@ -41,6 +41,7 @@ const 图路 = {
   圈勾: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
   数: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
   下: '<path d="m6 9 6 6 6-6"/>',
+  上: '<path d="m18 15-6-6-6 6"/>',
   日: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
 };
 const 图 = (k, s = 22, w = 1.9) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${图路[k]}</svg>`;
