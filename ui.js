@@ -1,5 +1,5 @@
 'use strict';
-/* 事项联动 · 界面
+/* 有数 · 界面
    只管显示和点击。数据从「后端」来：网页版是 link.js，安卓版是 native.js，两边给的东西一样：
      后端.看()          {开了, 态, 队, 闻, 网, 错话, 设, 数}　数＝经营数，「数据」页在 data.js
      后端.点(令, 延)    点一下；延＝晚几毫秒再发，这段时间里能撤
@@ -16,13 +16,13 @@ const 月日 = s => { const d = 解日(s); return `${d.getMonth() + 1}月${d.get
 const 差 = 期 => { if (!期) return null; const n = new Date(); return Math.round((解日(期) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5); };
 const 近日 = s => { const n = 差(s); return n === 0 ? '今天' : n === 1 ? '明天' : n === 2 ? '后天' : `${月日(s)} ${周(解日(s))}`; };
 const 期话 = n => n == null ? '没定期限' : n < 0 ? `过期 ${-n} 天` : n === 0 ? '今天到期' : n === 1 ? '明天到期' : `还有 ${n} 天`;
-const 期色 = n => n == null ? '' : n < 0 || n === 0 ? 'bad' : n <= 2 ? 'warn' : '';
+const 期色 = n => n == null ? '' : n < 0 ? 'bad' : n <= 2 ? 'warn' : '';
 const 格色 = {收到: 'ok', 免报: 'ok', 没填完: 'warn', 空表: 'warn', 口头回复: 'info'};
 const 齐 = g => g.状态 === '收到' || g.状态 === '免报';
 const 源名 = s => ({聊天: '聊定的事', 自动: '自动归集'}[s] || s);
 const 悬 = q => q.况 === '待发' || q.况 === '已发';
 
-let 页 = '事项', 看着 = null;                        // 看着＝打开着的那件事的编号
+let 页 = '今天', 看着 = null;                        // 看着＝打开着的那件事的编号
 let 筛 = '全部', 选日 = null, 支看 = '支行', 搜 = null;   // 搜＝null 没在搜
 let 上画 = '', 上细 = '', 手 = false, 欠画 = false;    // 手＝手指正拖着，先不重画
 const 滚 = {};
@@ -109,10 +109,49 @@ const 话条 = v => v.网 !== 'ok' ? `<div class="note">${图(v.网 === 'off' ? 
 /* 后台被手机停过：x＝{从, 到} */
 const 停话 = x => { const 分 = Math.round((x.到 - x.从) / 6e4), 日头 = 日(new Date(x.从)) === 日() ? '' : 月日(日(new Date(x.从))) + ' '; return `${日头}${时分(x.从)} 起后台停了${分 < 90 ? ` ${分} 分钟` : ` ${Math.round(分 / 60)} 个小时`}`; };
 
-/* ================================================================ 四页 */
+const 联态 = v => v.网 === 'err' ? ['err', '联动停了'] : v.网 === 'off' ? ['off', '没连上网'] : 电脑久(v) ? ['off', '电脑没开'] : ['', '联动中'];
+const 未看 = v => v.闻.filter(x => !x.读 && x.编号 !== 数号).length;
+
+/* ---------------------------------------------------------------- 「今天」页的三张卡 */
+function 小行(v, d) {
+  const n = 差(d.期限), k = d.回执;
+  return `<div class="sw it"><div class="row"><button class="ck ${期色(n)}" data-a="勾" data-no="${esc(d.编号)}" aria-label="办结" ${d.新 ? 'disabled' : ''}><i>${图('勾', 14, 3)}</i></button><button class="bd" data-a="看" data-no="${esc(d.编号)}"><h3><span>${esc(d.标题)}</span>${没读(v, d.编号) ? '<i aria-label="有变化"></i>' : ''}</h3>
+    <div class="mt"><span class="${期色(n) ? 'c-' + 期色(n) : ''}">${n == null ? '没定期限' : n < 0 ? 期话(n) : 近日(d.期限)}</span>${d.等 ? '<span class="c-b">等电脑记下</span>' : k ? `<span>收到 ${k.收到}/${k.应收} 家</span>` : d.谁办 ? `<span>${esc(d.谁办)}</span>` : ''}</div></button></div></div>`;
+}
+const 卡头 = (题, 右, a, v2 = '') => `<button class="ch0" data-a="${a}" data-v="${v2}"><h2>${题}</h2><small>${右}${图('右', 16, 2)}</small></button>`;
+function 事卡(v, s) {
+  const 急 = s.进行.filter(d => { const n = 差(d.期限); return n != null && n <= 0; }), 露 = 急.length ? 急.slice(0, 4) : s.进行.filter(d => d.期限).slice(0, 2), 剩 = 急.length - 露.length;
+  return `<section class="card hm">${卡头(急.length ? '今天要办' : 露.length ? '接下来' : '今天要办', s.进行.length ? `全部 ${s.进行.length} 件` : '全部事项', '页', '事项')}${露.map(d => 小行(v, d)).join('') || `<p class="nil0">${s.进行.length ? '手上的事都没定期限' : '手上没有要跟的事'}</p>`}${剩 > 0 ? `<button class="more" data-a="页" data-v="事项">还有 ${剩} 件到期的${图('右', 16, 2.2)}</button>` : ''}<button class="more" data-a="加">${图('加', 17, 2.1)}加一件</button></section>`;
+}
+function 细线(点, W, H) {
+  const xs = 点.map(p => p[0]), ys = 点.map(p => p[1]), a = xs[0], z = xs.at(-1), lo = Math.min(...ys), hi = Math.max(...ys), X = x => (3 + (x - a) / (z - a || 1) * (W - 12)).toFixed(1), Y = y => (H - 7 - (y - lo) / (hi - lo || 1) * (H - 15)).toFixed(1);
+  const d = 点.map((p, i) => `${i ? 'L' : 'M'}${X(p[0])} ${Y(p[1])}`).join('');
+  return `<svg class="spk" width="${W}" height="${H}" aria-hidden="true"><path class="ar" d="${d}L${X(z)} ${H}L3 ${H}z"/><path class="ln s0" d="${d}"/><circle cx="${X(z)}" cy="${Y(ys.at(-1))}" r="4.5"/></svg>`;
+}
+function 数卡(v) {
+  const D = v.数; if (!D) return '';
+  const k = 指标(D, '全行', '余额'), L = D.线.余额, 起 = D.比.余额.年初 || L.日[0], 点 = L.日.map((d, i) => [毫(d), L.值.全行[i], d]).filter(p => p[2] >= 起 && p[1] != null), W = Math.max(240, Math.min(innerWidth, 640) - 64);
+  const 小 = ['净增', '不良率', '专项'].map(x => [x, 指标(D, '全行', x)]);
+  return `<section class="card nm0">${卡头(`最新的数${有数(v) ? '<i class="nw">新</i>' : ''}`, `截至 ${短日(D.日)}`, '到数', '余额')}<button class="mb" data-a="到数" data-v="余额"><span class="big0">${k.大[0]}<i>${k.大[1]}</i></span><em class="${k.行[1] ? 'c-bad' : ''}">${k.行[0]}</em>${点.length > 1 ? 细线(点, W, 54) : ''}</button>
+    <div class="t3">${小.map(([x, y]) => `<button data-a="到数" data-v="${x}"><small>${y.名}</small><b class="${y.坏 ? 'c-bad' : ''}">${y.大[0]}<i>${y.大[1].replace('元', '')}</i></b></button>`).join('')}</div></section>`;
+}
+function 支卡(v, s) {
+  const 件 = s.进行.filter(d => d.回执); if (!件.length) return '';
+  const 支 = v.态.支行.map(b => { const g = 件.map(d => d.回执.格.find(x => x.支行 === b)).filter(Boolean), 欠 = g.filter(x => !齐(x)); return {b, 有: g.length, 欠: 欠.length, 说: 欠.length > 0 && 欠.every(x => x.状态 === '口头回复')}; }).filter(x => x.有);
+  const 没 = 支.filter(x => x.欠 && !x.说).map(x => x.b), 说 = 支.filter(x => x.说).map(x => x.b), 列 = (x, n) => esc(x.slice(0, n).join('、')) + (x.length > n ? ` 等 ${x.length} 家` : '');
+  return `<section class="card">${卡头(没.length + 说.length ? '支行还没交' : '支行回执', `${件.length} 件在收`, '页', '支行')}<div class="seg">${支.map(x => `<i class="${!x.欠 ? 'ok' : x.说 ? 'info' : ''}"></i>`).join('')}</div><p class="miss">${[没.length && 列(没, 6), 说.length && `${列(说, 4)}<em> 口头回复了</em>`].filter(Boolean).join('；') || `<span class="c-g">${件.length} 件都交齐了</span>`}</p></section>`;
+}
+
+/* ================================================================ 各页。底栏四个：今天、数据、支行、我的；事项（完整清单）和动态从「今天」进去 */
 const 页们 = {
+  今天(v) {
+    const d0 = new Date(), 药 = 联态(v), 新 = 未看(v), s = v.态 ? 现(v) : {进行: [], 已结: []}, 数 = f => s.进行.filter(d => f(差(d.期限))).length;
+    const 过 = 数(n => n != null && n < 0), 今 = 数(n => n === 0), 明 = 数(n => n === 1);
+    const 总 = !v.态 ? '正在从信箱取' : [过 && `<span>过期<b>${过}</b>件</span>`, 今 && `<span>今天到期<b>${今}</b>件</span>`, 明 && `<span>明天<b>${明}</b>件</span>`].filter(Boolean).join('') || (s.进行.length ? '今明两天没有到期的' : '手上没有要跟的事');
+    return `<div class="hero td"><div class="r1"><div class="date"><b>${d0.getDate()}</b><span><i>${d0.getMonth() + 1}月　星期${周字[d0.getDay()]}</i><button class="pill ${药[0]}" data-a="态"><i></i>${药[1]}</button></span></div>${v.设.制度 ? `<button class="ib" data-a="去制度" aria-label="打开制度库">${图('书', 23)}</button>` : ''}<button class="ib" data-a="搜" aria-label="搜索">${图('搜')}</button><button class="ib" data-a="页" data-v="动态" aria-label="动态${新 ? `，${新} 条没看` : ''}">${图('铃')}${新 ? `<u>${新 > 99 ? '99+' : 新}</u>` : ''}</button></div>
+      <p class="sum">${总}</p></div><main class="body">${话条(v)}${v.态 ? 事卡(v, s) + 数卡(v) + 支卡(v, s) : v.网 === 'ok' ? '<div class="sk"></div><div class="sk"></div><div class="sk"></div>' : ''}</main>`;
+  },
   事项(v) {
-    const d0 = new Date(), 药 = v.网 === 'err' ? ['err', '联动停了'] : v.网 === 'off' ? ['off', '没连上网'] : 电脑久(v) ? ['off', '电脑没开'] : ['', '联动中'];
     const s = v.态 ? 现(v) : {进行: [], 已结: []}, 数 = f => s.进行.filter(d => f(差(d.期限))).length;
     const 过 = 数(n => n != null && n < 0), 今 = 数(n => n === 0), 明 = 数(n => n === 1);
     const 总 = !v.态 ? '正在从信箱取' : [过 && `<span class="o">过期<b>${过}</b>件</span>`, 今 && `<span>今天到期<b>${今}</b>件</span>`, 明 && `<span>明天<b>${明}</b>件</span>`].filter(Boolean).join('') || (s.进行.length ? `今明两天没有到期的，手上共<b>${s.进行.length}</b>件` : '手上没有要跟的事');
@@ -137,7 +176,7 @@ const 页们 = {
         }
       }
     }
-    return `<div class="hero"><div class="r1"><div class="date"><b>${d0.getDate()}</b><span><i>${d0.getMonth() + 1}月</i>星期${周字[d0.getDay()]}</span></div><button class="pill ${药[0]}" data-a="态"><i></i>${药[1]}</button><button class="ib" data-a="搜" aria-label="搜索">${图('搜')}</button></div>
+    return `<div class="hero"><div class="r1 sb0"><button class="ib" data-a="页" data-v="今天" aria-label="返回">${图('左', 25, 2)}</button><h1>全部事项</h1><button class="ib" data-a="搜" aria-label="搜索">${图('搜')}</button></div>
       <p class="sum">${总}</p><div class="week">${带}</div></div><main class="body">${体}</main>`;
   },
   数据: v => 数据页(v),
@@ -163,7 +202,7 @@ const 页们 = {
       if (t !== 上) { h += `${上 ? '</ul>' : ''}<div class="day">${t === 日() ? '今天' : t === 加天(-1) ? '昨天' : `${月日(t)} ${周(解日(t))}`}</div><ul class="feed">`; 上 = t; }
       h += `<li ${x.no ? `data-a="看" data-no="${esc(x.no)}"` : ''}><span class="i ${x.i[1]}">${图(x.i[0], 19)}</span><div class="m"><b>${esc(x.文)}</b><small>${esc(x.副)}</small>${x.又 ? `<small class="${x.坏 ? 'bad' : ''}">${x.又}</small>` : ''}</div><time>${时分(x.于)}${x.新 ? '<i></i>' : ''}</time></li>`;
     }
-    return `<div class="top"><div><h1>动态</h1><p>电脑上的变化，和你点的办成没有</p></div></div><main>${h ? h + '</ul>' : 空('动', '还没有动静', '支行回执到了、电脑上改了什么，都会记在这里')}</main>`;
+    return `<div class="top bk0"><button class="ib" data-a="页" data-v="今天" aria-label="返回">${图('左', 25, 2)}</button><div><h1>动态</h1><p>电脑上的变化，和你点的办成没有</p></div></div><main>${h ? h + '</ul>' : 空('动', '还没有动静', '支行回执到了、电脑上改了什么，都会记在这里')}</main>`;
   },
   我的(v) {
     const s = v.设 || {}, 久 = 电脑久(v), 通 = v.网 === 'ok' && !久, 等 = v.队.filter(悬).length;
@@ -177,18 +216,18 @@ const 页们 = {
       <div class="sec">锁屏也能响，要这三样都开着</div><div class="set">${去('铃', '去通知', '通知', '', s.通知权 ? '开着' : '去打开', s.通知权 ? 'ok' : 'bad')}${去('电', '去电池', '后台不限制耗电', '', s.电池权 ? '开着' : '去打开', s.电池权 ? 'ok' : 'bad')}${s.自启权 == null ? 去('启', '去自启', '开机自启动', '手机不告诉应用开没开，进去看一眼', '去看看') : 去('启', '去自启', '开机自启动', '', s.自启权 ? '开着' : '去打开', s.自启权 ? 'ok' : 'bad')}</div>
       <div class="sec">安全</div><div class="set">${开关('指', '指纹', '打开时验证指纹', '也可以用锁屏密码')}${开关('锁', '防截屏', '禁止截屏', '后台卡片里也看不到内容')}</div>` : ''}
       <div class="sec">其他</div><div class="set">${去('光', '外观', '外观', '', 色名)}${后端.能装 ? 去('加', '装', '放到手机桌面', '') : ''}${去('锁', '锁', '现在锁上', '')}<button class="st del" data-a="清">${图('删')}<div>这台手机不用了，清掉配对</div></button></div>
-      <p class="hint">事项里的姓名、编号、车牌、金额，电脑送来之前就挡掉了，原文在电脑上看。「数据」页只有全行和支行的汇总数<br>事项联动 ${esc(s.版本 || '')}　内容全程加密，密码只有你知道</p></main>`;
+      <p class="hint">事项里的姓名、编号、车牌、金额，电脑送来之前就挡掉了，原文在电脑上看。「数据」页只有全行和支行的汇总数<br>有数 ${esc(s.版本 || '')}　内容全程加密，密码只有你知道</p></main>`;
   },
 };
-const 底栏 = v => { const 新 = v.闻.filter(x => !x.读 && x.编号 !== 数号).length; return `<nav class="tabs"><div>${[['事项', '列'], ['数据', '数'], ['支行', '楼'], ['动态', '动'], ['我的', '人']].map(([t, i]) => `<button data-a="页" data-v="${t}" class="${页 === t ? 'on' : ''}"><span>${图(i, 24, 页 === t ? 2.2 : 1.8)}${t === '动态' && 新 ? `<i>${新 > 99 ? '99+' : 新}</i>` : t === '数据' && 有数(v) ? '<i class="d"></i>' : ''}</span>${t}</button>`).join('')}</div></nav>`; };
+const 底栏 = v => { const 在 = 页 === '事项' || 页 === '动态' ? '今天' : 页; return `<nav class="tabs"><div>${[['今天', '日'], ['数据', '数'], ['支行', '楼'], ['我的', '人']].map(([t, i]) => `<button data-a="页" data-v="${t}" class="${在 === t ? 'on' : ''}"><span>${图(i, 24, 在 === t ? 2.1 : 1.8)}${t === '今天' && 在 !== t && 未看(v) || t === '数据' && 有数(v) ? '<i class="d"></i>' : ''}</span>${t}</button>`).join('')}</div></nav>`; };
 
 function 画() {
   const v = 后端.看();
   if (!v.开了) return;
   if (手) { 欠画 = true; return; }
-  const 新 = `<div class="pg">${页们[页](v)}</div>${v.态 && (页 === '事项' && 筛 !== '已办结') ? `<button class="fab" data-a="加" aria-label="新增一件">${图('加', 27, 2.2)}</button>` : ''}${底栏(v)}`;
+  const 新 = `<div class="pg">${页们[页](v)}</div>${v.态 && 页 === '事项' && 筛 !== '已办结' ? `<button class="fab" data-a="加" aria-label="新增一件">${图('加', 27, 2.2)}</button>` : ''}${底栏(v)}`;
   if (新 !== 上画) { const c = $('.chips'), x = c && c.scrollLeft, y = scrollY, 横 = {}, 划的 = f => document.querySelectorAll('#app [data-x]').forEach(f); 划的(e => { 横[e.dataset.x] = e.scrollLeft; }); $('#app').innerHTML = 上画 = 新; const c2 = $('.chips'); if (c2 && x) c2.scrollLeft = x; 划的(e => { if (横[e.dataset.x]) e.scrollLeft = 横[e.dataset.x]; }); scrollTo(0, y); }
-  后端.栏(看着 != null || 搜 != null ? '底' : 页 === '事项' || 页 === '数据' && v.数 ? '绿' : '底');
+  后端.栏(看着 != null || 搜 != null ? '底' : 页 === '今天' || 页 === '事项' || 页 === '数据' && v.数 ? '绿' : '底');
   画搜(v); 画细(v);
 }
 function 画搜(v) {
@@ -231,7 +270,7 @@ function 收层(名, 自己退 = false) {
   x.关(); return true;
 }
 addEventListener('popstate', () => { if (略) { 略--; return; } 收层(null, true); });
-window.appBack = () => { if (收层()) return true; if (页 === '数据' && 数页 !== '总览') { 回总(); 画(); scrollTo(0, 0); return true; } if (页 === '数据' && 数家 !== '全行') { 数家 = '全行'; 画(); return true; } if (页 !== '事项' && 后端.看().开了) { 换页('事项'); return true; } return false; };
+window.appBack = () => { if (收层()) return true; if (页 === '数据' && 数页 !== '总览') { 回总(); 画(); scrollTo(0, 0); return true; } if (页 === '数据' && 数家 !== '全行') { 数家 = '全行'; 画(); return true; } if (页 !== '今天' && 后端.看().开了) { 换页('今天'); return true; } return false; };
 function 看(no) { 看着 = no; 后端.读(no); 开层('细', () => { 看着 = null; 画(); }); 画(); }
 function 换页(p) { if (p === 页) { scrollTo({top: 0, behavior: 'smooth'}); if (p === '事项' && 选日 != null) { 选日 = null; 画(); } return; } 滚[页] = scrollY; 页 = p; 上画 = ''; 画(); scrollTo(0, 滚[p] || 0); $('.pg').classList.add('fresh'); }
 
@@ -324,6 +363,7 @@ document.addEventListener('click', async e => {
   else if (/^(数[指段排翻家选细页多]|榜项)$/.test(a)) 数点(a, b);
   else if (/^(表[行排全]|注开|释)$/.test(a)) 板点(a, b.dataset.v);
   else if (a === '态') 换页('我的');
+  else if (a === '到数') { 数指 = b.dataset.v; 数家 = '全行'; 到数(); scrollTo(0, 0); }
   else if (a === '刷') { 说('正在看信箱'); await 后端.刷(); const v = 后端.看(); 说(v.网 === 'ok' ? '已经是最新的' : v.错话, {坏: v.网 !== 'ok'}); }
   else if (a === '选日') { const n = +b.dataset.v; 选日 = 选日 === n ? null : n; if (筛 === '已办结') 筛 = '全部'; 后端.震(0); 画(); }
   else if (a === '筛') { 筛 = b.dataset.v; if (筛 === '已办结') 选日 = null; 画(); }
@@ -354,7 +394,7 @@ document.addEventListener('click', async e => {
   else if (a === '支') 看支(b.dataset.b);
   else if (a === '支到') { 收层('纸'); 看(d.编号); }
   else if (a === '支记') 问格(d, b.dataset.b);
-  else if (a === '停过') { const v = 后端.看().设; 纸(头('手机把后台停掉了', `${停话(v.停过)}，期间电脑上的变化没有响。现在已经接上了`) + `<ol class="how"><li>打开最近任务，按住「事项联动」那张卡片，点<b>锁</b>的图标。锁上以后，划掉、一键清理都不会停它</li><li>「开机自启动」要开着${v.自启权 === false ? '，<b>现在是关的</b>' : ''}</li></ol>${脚('去看自启动', 'pri', '知道了')}`, () => { 后端.去('自启'); }); 后端.设('停过', ''); 画(); }
+  else if (a === '停过') { const v = 后端.看().设; 纸(头('手机把后台停掉了', `${停话(v.停过)}，期间电脑上的变化没有响。现在已经接上了`) + `<ol class="how"><li>打开最近任务，按住「有数」那张卡片，点<b>锁</b>的图标。锁上以后，划掉、一键清理都不会停它</li><li>「开机自启动」要开着${v.自启权 === false ? '，<b>现在是关的</b>' : ''}</li></ol>${脚('去看自启动', 'pri', '知道了')}`, () => { 后端.去('自启'); }); 后端.设('停过', ''); 画(); }
   else if (a === '开关') { const v = 后端.看().设; await 后端.设(b.dataset.v, !v[b.dataset.v]); 后端.震(0); 画(); }
   else if (a === '外观') { const x = ['自动', '浅', '深']; await 后端.设('外观', x[(x.indexOf(后端.看().设.外观 || '自动') + 1) % 3]); 上色(); 画(); }
   else if (a.startsWith('去')) 后端.去(a.slice(1));

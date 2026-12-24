@@ -1,5 +1,5 @@
 'use strict';
-/* 事项联动 · 网页版的收发
+/* 有数 · 网页版的收发
    信箱里 state.json 由电脑写、这里读；这里每点一下就往 inbox/ 放一个新文件，电脑办完会删。
    内容全程是密文，用打开时输的密码解；页面和仓库里都没有明文。安卓版不用这个文件，收发在应用后台里。 */
 const 存 = {get: k => localStorage.getItem('mlink.' + k), set: (k, v) => localStorage.setItem('mlink.' + k, v), del: k => localStorage.removeItem('mlink.' + k)};
@@ -168,8 +168,8 @@ function 转() {
 
 const 后端 = {
   原生: false, 能装: false,
-  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 数排: 存.get('sort') || '支行', 版本: '网页版 2.6'}}),
-  点, 读, 栏: 色 => { $('meta[name=theme-color]').content = 色 === '绿' ? '#004A20' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); },
+  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 数排: 存.get('sort') || '支行', 版本: '网页版 3.0'}}),
+  点, 读, 栏: 色 => { $('meta[name=theme-color]').content = 色 === '绿' ? '#12352B' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); },
   async 撤(号) { const i = 队.findIndex(q => q.号 === 号 && q.况 === '待发' && !q.在发); if (i < 0) return false; 队.splice(i, 1); await 存队(); return true; },
   async 刷() { await 取(); 送(); },
   设(k, v) { if (k === '外观') 存.set('look', v); else if (k === '数排') 存.set('sort', v); },
@@ -193,15 +193,15 @@ async function 进(k) {
   try { 队 = (await 开(JSON.parse(存.get('queue')), 'queue')).map(q => ({...q, 在发: false})); } catch (e) { 队 = []; }
   try { 闻 = await 开(JSON.parse(存.get('news')), 'news'); } catch (e) { 闻 = []; }
   try { 数 = await 开(JSON.parse(存.get('data')), 'data'); } catch (e) { 数 = null; } 数静 = !态;
-  页 = '事项'; 上画 = ''; 画();
+  页 = '今天'; 上画 = ''; 画();
   await 取(); 送(); 转();
 }
 function 门(话 = '') {
   const 微信 = /MicroMessenger/i.test(navigator.userAgent);
   上画 = ''; 后端.栏('绿');
-  $('#app').innerHTML = `<div class="gate"><div class="lg0"><img src="icon-192.png" alt=""><h1>事项联动</h1>${微信 ? '<p>在微信里打开用不了。点右上角，选「在浏览器打开」。</p>'
+  $('#app').innerHTML = `<div class="gate"><div class="lg0"><img src="icon-192.png" alt=""><h1>有数</h1>${微信 ? '<p>在微信里打开用不了。点右上角，选「在浏览器打开」。</p>'
     : !配 ? '<p>这台手机还没配对</p><ol><li>在电脑上打开工作台的「事项跟进」页</li><li>点「配对手机」，出来一张二维码</li><li>用手机相机扫它，别用微信扫</li></ol>' : '<p>输配对时定的密码</p>'}</div>
-    ${微信 || !配 ? '<div class="do"></div>' : `<form id="men"><input type="text" name="u" value="事项联动" autocomplete="username" hidden><input class="in" id="mm" type="password" autocomplete="current-password" placeholder="密码" aria-label="密码"><button class="btn" type="submit">打开</button><div class="e">${esc(话)}</div>${链 && /Android/i.test(navigator.userAgent) ? '<button type="button" class="btn txt" data-a="门应用">装过应用的，点这里在应用里打开</button>' : ''}<button type="button" class="btn txt" data-a="门清">这台手机不用了，清掉配对</button></form>`}</div>`;
+    ${微信 || !配 ? '<div class="do"></div>' : `<form id="men"><input type="text" name="u" value="有数" autocomplete="username" hidden><input class="in" id="mm" type="password" autocomplete="current-password" placeholder="密码" aria-label="密码"><button class="btn" type="submit">打开</button><div class="e">${esc(话)}</div>${链 && /Android/i.test(navigator.userAgent) ? '<button type="button" class="btn txt" data-a="门应用">装过应用的，点这里在应用里打开</button>' : ''}<button type="button" class="btn txt" data-a="门清">这台手机不用了，清掉配对</button></form>`}</div>`;
   const f = $('#men');
   if (!f) return;
   f.onsubmit = async e => {

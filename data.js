@@ -1,5 +1,5 @@
 'use strict';
-/* 事项联动 · 「数据」页。顶上一排页签：总览在这个文件里，其余各页是电脑展示台搬来的，在 board.js。
+/* 有数 · 「数据」页。顶上一排页签：总览在这个文件里，其余各页是电脑展示台搬来的，在 board.js。
    总览：选一家、选一个指标，上面看走势，下面各家比；选了支行，中间多出这家的几块数。
    余额、净增、不良率、专项四个写在这里，另外的指标（D.更）怎么算、怎么摆都写在送来的内容里。数是电脑算好送来的（后端.看().数）
    金额一律万元；全行的大数换成亿 */
@@ -75,7 +75,7 @@ function 点们(D, 家, k) {
   return 日们.filter(d => d >= 起).map(d => ({日: d, 值: g ? [s.值(g.式, d)] : k === '不良率' ? [s.率(d)] : 键.map(x => s.线(x, d))})).filter(p => p.值.every(x => x != null));
 }
 function 走势(D, 家, k) {
-  const W = Math.max(280, Math.min(innerWidth, 640) - 40), H = 172, 顶 = 16, 底 = H - 24, 点 = 点们(D, 家, k), g = 更的(D, k), 型 = g ? g.型 : k === '不良率' ? '率' : '钱', 名 = g ? [g.名] : k === '专项' ? ['时点余额', '年日均'] : [k === '不良率' ? '不良率' : k === '净增' ? '余额变动' : '贷款余额'];
+  const W = Math.max(250, Math.min(innerWidth, 640) - 64), H = 172, 顶 = 16, 底 = H - 24, 点 = 点们(D, 家, k), g = 更的(D, k), 型 = g ? g.型 : k === '不良率' ? '率' : '钱', 名 = g ? [g.名] : k === '专项' ? ['时点余额', '年日均'] : [k === '不良率' ? '不良率' : k === '净增' ? '余额变动' : '贷款余额'];
   图态 = null;
   if (点.length < 2) return `<div class="ct no">走势要两份以上的数才画得出来</div>`;
   const 全 = 点.flatMap(p => p.值), 柱 = k === '净增'; let lo = Math.min(...全), hi = Math.max(...全); if (柱) { lo = Math.min(0, lo); hi = Math.max(0, hi); } const 垫 = (hi - lo || Math.abs(hi) || 1) * .07; if (!柱 || lo < 0) lo -= 垫; if (!柱 || hi > 0) hi += 垫;
@@ -92,7 +92,7 @@ function 走势(D, 家, k) {
     for (let j = 点[0].值.length - 1; j >= 0; j--) {
       const d = 点.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(Y(p.值[j]))}`).join('');
       if (点[0].值.length === 1) 画 += `<path class="ar" d="${d}L${f(点.at(-1).x)} ${底}L${f(点[0].x)} ${底}z"/>`;
-      画 += `<path class="ln s${j}" d="${d}"/><circle class="dt0 s${j}" cx="${f(点.at(-1).x)}" cy="${f(Y(点.at(-1).值[j]))}" r="5"/>`;
+      画 += `<path class="ln s${j}" d="${d}"/><circle class="dt0 ${点[0].值.length === 1 ? 'one0' : 's' + j}" cx="${f(点.at(-1).x)}" cy="${f(Y(点.at(-1).值[j]))}" r="5"/>`;
     }
     if (z - a > 130 * 864e5) { const t = new Date(a); t.setDate(1); t.setMonth(t.getMonth() + 1); const 首 = []; for (; t.getTime() <= z; t.setMonth(t.getMonth() + 1)) 首.push(new Date(t)); const 步 = Math.ceil(首.length / 6); 首.filter((_, i) => !((i + 1) % 步)).forEach(d => { const x = X(日(d)); if (x < W - 14) 字 += `<text x="${f(x)}" y="${H - 6}" text-anchor="middle">${d.getMonth() + 1}月</text>`; }); }
     else [0, 1 / 3, 2 / 3, 1].forEach((r, i) => { const d = new Date(a + (z - a) * r); 字 += `<text x="${f(左 + (W - 8 - 左) * r)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}">${d.getMonth() + 1}-${d.getDate()}</text>`; });
@@ -145,12 +145,12 @@ function 数据页(v) {
   const 全指 = [...指们, ...(D.更 || []).map(x => x.键)], 露 = 多开 || 全指.indexOf(数指) > 5 ? 全指 : 全指.slice(0, 6);
   const k = 指标(D, 数家, 数指), 柱 = 数指 === '净增', i = D.家.indexOf(数家);
   const 例 = 数指 === '专项' ? '<i class="s0"></i>时点余额<i class="s1"></i>年日均' : 柱 ? '每月余额变动，含处置' : '';
-  return `<div class="hero dh"><div class="r1"><h1>数据</h1><div class="who"><button class="ib" data-a="数翻" data-v="-1" aria-label="上一家">${图('左', 20, 2.2)}</button><button class="nm" data-a="数选">${esc(数家)}${图('下', 16, 2.4)}</button><button class="ib" data-a="数翻" data-v="1" aria-label="下一家">${图('右', 20, 2.2)}</button></div></div>${签条}
-      <div class="kn"><small>${k.名}${k.日 ? `<em>截至 ${月日(k.日)}</em>` : ''}</small><b>${k.大[0]}<i>${k.大[1]}</i></b></div>
+  return `<div class="hero dh"><div class="r1"><h1>数据</h1><div class="who"><button class="ib" data-a="数翻" data-v="-1" aria-label="上一家">${图('左', 20, 2.2)}</button><button class="nm" data-a="数选">${esc(数家)}${图('下', 16, 2.4)}</button><button class="ib" data-a="数翻" data-v="1" aria-label="下一家">${图('右', 20, 2.2)}</button></div></div>${签条}</div>
+    <main class="body">${话条(v)}<section class="card mn"><div class="kn"><small>${k.名}${k.日 ? `<em>截至 ${月日(k.日)}</em>` : ''}</small><b>${k.大[0]}<i>${k.大[1]}</i></b></div>
       ${k.格.length ? `<div class="k3">${k.格.map(([t, x, 坏, 注]) => `<div><small>${t}</small><b class="${坏 ? 'o' : ''}">${x.replace(/ ([亿万户]|个百分点)$/, '<i>$1</i>')}</b><em>${注}</em></div>`).join('')}</div>` : ''}
       ${走势(D, 数家, 数指)}
-      <div class="cf">${柱 ? `<span class="le">${例}</span>` : `<div class="rg">${Object.keys(段们).map(x => `<button data-a="数段" data-v="${x}" class="${数段 === x ? 'on' : ''}">${x}</button>`).join('')}</div><span class="le">${例}</span>`}<button class="dl" data-a="数细">明细${图('右', 15, 2.2)}</button></div></div>
-    <main class="body">${话条(v)}<div class="kt">${露.map(x => { const y = 指标(D, 数家, x); return `<button data-a="数指" data-v="${x}" class="${x === 数指 ? 'on' : ''}" aria-pressed="${x === 数指}"><small>${y.名}</small><b>${y.大[0]}<i>${y.大[1].replace('元', '')}</i></b><em class="${y.行[1] ? 'c-bad' : ''}">${y.行[0]}</em></button>`; }).join('')}</div>${全指.length > 6 && 全指.indexOf(数指) < 6 ? `<button class="more k6" data-a="数多">${多开 ? '收起' : `另外 ${全指.length - 6} 个指标`}${图(多开 ? '上' : '下', 16, 2.2)}</button>` : ''}
+      <div class="cf">${柱 ? `<span class="le">${例}</span>` : `<div class="rg">${Object.keys(段们).map(x => `<button data-a="数段" data-v="${x}" class="${数段 === x ? 'on' : ''}">${x}</button>`).join('')}</div><span class="le">${例}</span>`}<button class="dl" data-a="数细">明细${图('右', 15, 2.2)}</button></div></section>
+    <div class="kt">${露.map(x => { const y = 指标(D, 数家, x); return `<button data-a="数指" data-v="${x}" class="${x === 数指 ? 'on' : ''}" aria-pressed="${x === 数指}"><small>${y.名}</small><b>${y.大[0]}<i>${y.大[1].replace('元', '')}</i></b><em class="${y.行[1] ? 'c-bad' : ''}">${y.行[0]}</em></button>`; }).join('')}</div>${全指.length > 6 && 全指.indexOf(数指) < 6 ? `<button class="more k6" data-a="数多">${多开 ? '收起' : `另外 ${全指.length - 6} 个指标`}${图(多开 ? '上' : '下', 16, 2.2)}</button>` : ''}
       ${D.缺.length ? `<div class="note">${图('警', 18)}<span>${D.缺.join('、')}这次没取到，电脑上跑完对应的工具就补上</span></div>` : ''}${支体(D, 数家)}${榜(D, v)}
       <p class="hint">${esc(D.注)}</p></main>`;
 }
