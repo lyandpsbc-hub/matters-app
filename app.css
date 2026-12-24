@@ -158,3 +158,4 @@ mark{background:var(--amb-t);color:inherit;border-radius:3px}
 @media (max-width:350px){.board,.grid{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 noscript{display:block;padding:40px}
+.how{margin:4px 0 0;padding:0 0 0 22px;font-size:15px;line-height:1.75;color:var(--sub)} .how li{margin:0 0 8px} .how b{color:var(--ink);font-weight:600}

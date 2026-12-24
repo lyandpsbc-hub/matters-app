@@ -1,5 +1,5 @@
 // 只缓存页面外壳，断网也能打开；事项内容不经过这里
-const 名 = 'matters-shell-2';
+const 名 = 'matters-shell-3';
 const 壳 = ['./', 'index.html', 'app.css', 'icons.js', 'ui.js', 'link.js', 'num-Medium.woff', 'num-SemiBold.woff', 'manifest.webmanifest', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(名).then(c => c.addAll(壳)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

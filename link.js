@@ -47,7 +47,7 @@ async function 调(法, 路, 体, 头 = {}) {
 }
 function 出事(码) {
   网 = 'err';
-  错话 = 码 === 401 ? '口令过期了或被删了，要在电脑上重新配对' : 码 === 403 || 码 === 429 ? 'GitHub 让歇一会儿，过几分钟自动再试' : `信箱打不开（${码}）`;
+  错话 = 码 === 401 ? '信箱口令过期了，在电脑的工作台里点「换口令」，再扫一次码' : 码 === 403 || 码 === 429 ? 'GitHub 让歇一会儿，过几分钟自动再试' : `信箱打不开（${码}）`;
 }
 async function 取() {
   if (忙 || !钥) return;
@@ -62,7 +62,7 @@ async function 取() {
       const 盒 = await r.json();
       let 新;
       try { 新 = await 开(盒, 'state'); } catch (e) { 网 = 'err'; 错话 = '电脑换过密码，要重新扫码配对'; return; }
-      const 前 = 态;
+      const 前 = 态; await 换令牌(新);
       标 = r.headers.get('ETag'); 网 = 'ok'; 错话 = '';
       态 = 新; 存.set('state', JSON.stringify(盒));
       await 对账();
@@ -71,11 +71,18 @@ async function 取() {
   } catch (e) { 网 = 'off'; 错话 = '现在连不上网，点的会先存着'; }
   finally { 忙 = false; 画(); }
 }
+/* 电脑换了一把新口令，会跟着事项一起锁好送来，这里悄悄换上，不用重新扫码 */
+async function 换令牌(新) {
+  const t = 新.令牌; delete 新.令牌;
+  if (!t || t === 令牌) return;
+  令牌 = t; 配 = {...配, t: await 锁(t, 'token')}; 存.set('cfg', JSON.stringify(配));
+}
 async function 对账() {
   const 回 = new Map(态.回.map(x => [x.号, x]));
   let 变 = false;
   for (const q of 队) {
     const x = 回.get(q.号);
+    if (q.况 === '已发' && !x && 态.更新于 > q.发于 + 120e3) { q.况 = '待发'; q.发自 = 0; 变 = true; }      // 电脑看过信箱却没见着这条：再发一次，电脑按号认，不会办两遍
     if (!x || q.况 === '成' || q.况 === '败') continue;
     q.况 = x.好 ? '成' : '败'; q.话 = x.话; q.办于 = x.于; 变 = true;
     if (!x.好) 说(`没办成：${x.话}`, {坏: true});
@@ -85,10 +92,13 @@ async function 对账() {
 /* 跟上一份比，挑出不是我在手机上点的变化。隔几个小时再打开，也是跟上次看到的比 */
 async function 比(前) {
   if (!前) return;
+  if (前.代 !== 态.代) {                               // 整批换过：合成一条说，不一件件报
+    闻 = [{于: Date.now(), 时间: '', 题: `现在一共 ${态.进行.length} 件在跟`, 文: '事项换成了新的一批', 编号: '', 读: false}]; await 存闻(); const x = 闻; setTimeout(() => { if (钥) 来消息(x); }, 0); return;
+  }
   const 旧 = new Map([...前.进行, ...前.已结].map(d => [d.编号, d])), 新 = [], 同 = (a, b) => a.时间 === b.时间 && a.来源 === b.来源 && a.内容 === b.内容;
   for (const d of [...态.进行, ...态.已结]) {
     const o = 旧.get(d.编号), 加 = (文, 时间) => 新.push({于: Date.now(), 时间, 题: d.标题, 文, 编号: d.编号, 读: String(看着) === String(d.编号)});
-    if (!o || o.标题 !== d.标题 && o.建于 !== d.建于) { if (!队.some(q => q.令.做 === '落' && q.令.标题 === d.标题)) 加('新增的一件', ''); continue; }
+    if (!o || o.标题 !== d.标题 && o.建于 !== d.建于) { if (d.来源 !== '手机' && !队.some(q => q.令.做 === '落' && q.令.标题 === d.标题)) 加('新增的一件', ''); continue; }
     let k = d.记录.findIndex((x, i) => o.记录.length && 同(x, o.记录[0]) && d.记录.slice(i).every((y, j) => !o.记录[j] || 同(y, o.记录[j])));
     if (k < 0) k = o.记录.length ? 0 : d.记录.length;            // 上次那条找不着了＝电脑上整个重建过，不逐条说
     for (const x of d.记录.slice(0, k).reverse()) if (x.来源 !== '手机') 加(x.内容, x.时间);
@@ -141,7 +151,7 @@ function 转() {
 
 const 后端 = {
   原生: false, 能装: false,
-  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 设: {外观: 存.get('look') || '自动', 版本: '网页版 2.0'}}),
+  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 设: {外观: 存.get('look') || '自动', 版本: '网页版 2.1'}}),
   点, 读, 栏: 色 => { $('meta[name=theme-color]').content = 色 === '绿' ? '#004A20' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); },
   async 撤(号) { const i = 队.findIndex(q => q.号 === 号 && q.况 === '待发' && !q.在发); if (i < 0) return false; 队.splice(i, 1); await 存队(); return true; },
   async 刷() { await 取(); 送(); },
@@ -162,7 +172,7 @@ async function 验期() { const x = await 库(s => s.get('k')).catch(() => null)
 async function 进(k) {
   令牌 = await 开(配.t, 'token', k);          // 密码不对，这一步就打不开
   钥 = k;
-  try { 态 = await 开(JSON.parse(存.get('state')), 'state'); } catch (e) { 态 = null; }
+  try { 态 = await 开(JSON.parse(存.get('state')), 'state'); delete 态.令牌; } catch (e) { 态 = null; }
   try { 队 = (await 开(JSON.parse(存.get('queue')), 'queue')).map(q => ({...q, 在发: false})); } catch (e) { 队 = []; }
   try { 闻 = await 开(JSON.parse(存.get('news')), 'news'); } catch (e) { 闻 = []; }
   页 = '事项'; 上画 = ''; 画();
@@ -172,7 +182,7 @@ function 门(话 = '') {
   const 微信 = /MicroMessenger/i.test(navigator.userAgent);
   上画 = ''; 后端.栏('绿');
   $('#app').innerHTML = `<div class="gate"><div class="lg0"><img src="icon-192.png" alt=""><h1>事项联动</h1>${微信 ? '<p>在微信里打开用不了。点右上角，选「在浏览器打开」。</p>'
-    : !配 ? '<p>这台手机还没配对</p><ol><li>在电脑上打开「手机联动试用」</li><li>点「配对手机」，出来一张二维码</li><li>用手机相机扫它，别用微信扫</li></ol>' : '<p>输配对时定的密码</p>'}</div>
+    : !配 ? '<p>这台手机还没配对</p><ol><li>在电脑上打开工作台的「事项跟进」页</li><li>点「配对手机」，出来一张二维码</li><li>用手机相机扫它，别用微信扫</li></ol>' : '<p>输配对时定的密码</p>'}</div>
     ${微信 || !配 ? '<div class="do"></div>' : `<form id="men"><input type="text" name="u" value="事项联动" autocomplete="username" hidden><input class="in" id="mm" type="password" autocomplete="current-password" placeholder="密码" aria-label="密码"><button class="btn" type="submit">打开</button><div class="e">${esc(话)}</div>${链 && /Android/i.test(navigator.userAgent) ? '<button type="button" class="btn txt" data-a="门应用">装过应用的，点这里在应用里打开</button>' : ''}<button type="button" class="btn txt" data-a="门清">这台手机不用了，清掉配对</button></form>`}</div>`;
   const f = $('#men');
   if (!f) return;
@@ -197,7 +207,8 @@ function 门(话 = '') {
     try {
       const x = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
       if (!/^[\w.-]+\/[\w.-]+$/.test(x.r) || !x.s || !x.t || !(x.n >= 100000 && x.n <= 5e6)) throw 0;
-      if (存.get('cfg') !== JSON.stringify(x)) { 存.del('state'); 存.del('queue'); 存.del('news'); await 库(s => s.clear()).catch(() => {}); }
+      const 原 = JSON.parse(存.get('cfg') || '{}');
+      if (原.s !== x.s || 原.r !== x.r) { 存.del('state'); 存.del('queue'); 存.del('news'); await 库(s => s.clear()).catch(() => {}); }
       存.set('cfg', JSON.stringify(x)); 链 = '?p=' + m[1];
     } catch (e) { 说('二维码不完整，重新扫一次', {坏: true}); }
     history.replaceState(null, '', location.pathname);
