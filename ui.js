@@ -231,7 +231,7 @@ function 收层(名, 自己退 = false) {
   x.关(); return true;
 }
 addEventListener('popstate', () => { if (略) { 略--; return; } 收层(null, true); });
-window.appBack = () => { if (收层()) return true; if (页 === '数据' && 数页 !== '总览') { 数页 = '总览'; 画(); scrollTo(0, 0); return true; } if (页 === '数据' && 数家 !== '全行') { 数家 = '全行'; 画(); return true; } if (页 !== '事项' && 后端.看().开了) { 换页('事项'); return true; } return false; };
+window.appBack = () => { if (收层()) return true; if (页 === '数据' && 数页 !== '总览') { 回总(); 画(); scrollTo(0, 0); return true; } if (页 === '数据' && 数家 !== '全行') { 数家 = '全行'; 画(); return true; } if (页 !== '事项' && 后端.看().开了) { 换页('事项'); return true; } return false; };
 function 看(no) { 看着 = no; 后端.读(no); 开层('细', () => { 看着 = null; 画(); }); 画(); }
 function 换页(p) { if (p === 页) { scrollTo({top: 0, behavior: 'smooth'}); if (p === '事项' && 选日 != null) { 选日 = null; 画(); } return; } 滚[页] = scrollY; 页 = p; 上画 = ''; 画(); scrollTo(0, 滚[p] || 0); $('.pg').classList.add('fresh'); }
 
