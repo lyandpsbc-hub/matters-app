@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>事项联动</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#005C27">
+<meta name="theme-color" content="#004A20">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="事项联动">
@@ -17,11 +17,17 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div id="ptr" class="ptr"></div>
 <div id="app"></div>
-<div id="sheet" class="sheet" hidden></div>
-<div id="dlg" class="dlg" hidden></div>
-<div id="toast" class="toast" role="status"></div>
+<div id="find" class="find" hidden></div>
+<div id="sheet" class="det"></div>
+<div id="mask" class="mask"></div>
+<div id="dlg" class="pp" role="dialog" aria-modal="true"></div>
+<div id="toast" class="snk" role="status"></div>
+<div id="ban" class="ban" role="status"></div>
 <noscript>要开启浏览器的脚本功能才能用。</noscript>
-<script src="app.js"></script>
+<script src="icons.js"></script>
+<script src="ui.js"></script>
+<script src="link.js"></script>
 </body>
 </html>
