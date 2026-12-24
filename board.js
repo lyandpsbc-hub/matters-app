@@ -46,18 +46,19 @@ function 格子(c, r, 宽) {
 /* 列名怎么排。电脑上一行放得下的列名，手机上放不下，让它自己折会掉下来一个字，所以在这里定好从哪儿断：
    ① 「甲·笔」后面紧跟着同一件事的金额 → 并成两层，上面写一次名字，下面分「笔｜万元」
    ② 「乙·笔」→ 单位放第二行；带括号的，括号放第二行；「其中……」太长的，「其中」单放一行
-   ③ 还放不下的按词断，挑最靠中间的地方 */
+   ③ 还放不下的照电脑送来的「断」断，没有的从中间断 */
+/* 长词从哪儿断，由电脑送来（D.断，「甲乙|丙丁」这样写）。手机系统不带中文分词，浏览器自带的那个在手机上是一个字一个字切的，不能用 */
+const 断号 = '\u0001'; let 断表 = [], 断源 = null;
+const 认断 = D => { if (D.断 !== 断源) { 断源 = D.断; 断表 = (D.断 || []).map(x => [x.replaceAll('|', ''), x.replaceAll('|', 断号)]); } };
 const 宽字 = s => [...s].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? .55 : 1), 0);
-let 刀 = null; try { 刀 = new Intl.Segmenter('zh', {granularity: 'word'}); } catch (e) { /* 老系统没有分词，就按原来的折 */ }
-const 词位 = s => 刀 ? [...刀.segment(s)].map(x => x.index).filter(i => i > 1 && i < s.length - 1) : [];
 const 是钱 = c => !c.fmt || c.fmt === 'wan';
 function 断名(s) {
   let m = /^(.+)·(.{1,2})$/.exec(s); if (m) return [m[1], m[2]];
   m = /^(.+?)[（(](.+)[）)]$/.exec(s); if (m) return [m[1], `(${m[2]})`];
   if (宽字(s) <= 6.7) return [s];
   if (/^其中.{3,}/.test(s)) return ['其中', s.slice(2)];
-  const 中 = s.length / 2, 好 = 词位(s).sort((a, b) => Math.abs(a - 中) - Math.abs(b - 中))[0] || Math.ceil(中);
-  return [s.slice(0, 好), s.slice(好)];
+  const 送 = 断表.find(x => x[0] === s); if (送) return 送[1].split(断号);
+  const 中 = Math.ceil(s.length / 2); return [s.slice(0, 中), s.slice(中)];
 }
 /* 哪两列是一件事的笔数和金额：{第几列: [合起来叫什么, 单位]} */
 function 成对(列) {
@@ -79,11 +80,13 @@ function 表头(列) {
   }
   return `<thead${两层 ? ' class="two"' : ''}><tr>${上}</tr>${两层 ? `<tr>${下}</tr>` : ''}</thead>`;
 }
-/* 小字和名字折行：只在词和词之间断（样式里配 keep-all），数字和单位不拆开，最后不剩一个字 */
+/* 小字和名字折行（样式里配 keep-all，只在标点、空格和这里给的地方断）：数字和单位不拆开；
+   七个字以内的词不断；更长的照电脑送来的断，没送的两个字两个字断，最后至少留两个字 */
 function 连(s) {
-  s = String(s).replace(/([\d%]) (?=[万亿笔户天分家个])/g, '$1\u00a0'); const 汉 = /[\u4e00-\u9fff]/; let 出 = '', 前 = 0;
-  if (s.length > 5) for (const i of 词位(s)) if (汉.test(s[i - 1]) && 汉.test(s[i]) && 汉.test(s[i + 1])) { 出 += esc(s.slice(前, i)) + '<wbr>'; 前 = i; }
-  return 出 + esc(s.slice(前));
+  s = String(s).replace(/([\d%]) (?=[万亿笔户天分家个])/g, '$1\u00a0').replace(/([》」）])(?=[\u4e00-\u9fff]$)/, '$1\u2060');
+  for (const [整, 断] of 断表) if (s.includes(整)) s = s.replaceAll(整, 断);
+  s = s.replace(/[\u4e00-\u9fff]{8,}/g, m => m.replace(/..(?=...?)/g, '$&' + 断号));
+  return esc(s).replaceAll(断号, '<wbr>');
 }
 
 function 表(w, 号) {
@@ -113,12 +116,14 @@ const 月日短 = s => s ? s.split('-').map(Number).join('-') : '';
 const 块 = (x, 件们, 号, 主) => `<section class="card pn"><header><h3>${esc(x.题)}</h3>${x.旧 ? 签('还不是最新台账', 'warn') : x.截 && x.截 !== 主 ? `<small>截至 ${esc(月日短(x.截))}</small>` : ''}</header>${x.坏 || !件们.length ? '<p class="non">这一块电脑上暂时没有数</p>' : 件们.map((w, i) => 件(w, `${号}-${i}`)).join('')}</section>`;
 /* 展示台的一页 */
 function 板页(D, i) {
+  认断(D);
   const p = D.板[i], 数 = {}; p.块.forEach(x => { if (x.截) 数[x.截] = (数[x.截] || 0) + 1; }); const 主 = Object.keys(数).sort((a, b) => 数[b] - 数[a])[0] || '';
   const 有表 = p.块.some(x => x.件.some(w => w.type === 'table'));
   return [主, `${有表 ? '<p class="hint tp">表左右划着看，点一行看整行</p>' : ''}${p.块.map((x, k) => 块(x, x.件, `b${i}-${k}`, 主)).join('')}<p class="hint">${esc(p.述 || '')}</p>`];
 }
 /* 选了一家支行：先盯的数，再是这家的几块 */
 function 支体(D, 家) {
+  认断(D);
   const Z = D.支; if (!Z || 家 === '全行') return ''; const 盯 = Z.盯[家] || [], 主 = D.日.slice(5);
   return `${盯.length ? `<div class="sec">先盯的数</div><ul class="card dg">${盯.map(([色, t]) => `<li><i class="${esc(色)}"></i>${esc(t)}</li>`).join('')}</ul>` : ''}<div class="sec">${esc(家)}的几块数</div>${Z.块.map((x, k) => 块(x, x.件[家] || [], `z${k}`, 主)).join('')}`;
 }
