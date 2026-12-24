@@ -168,11 +168,11 @@ function 转() {
 
 const 后端 = {
   原生: false, 能装: false,
-  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 数排: 存.get('sort') || '支行', 版本: '网页版 3.1'}}),
-  点, 读, 栏: 色 => { $('meta[name=theme-color]').content = 色 === '绿' ? '#1F644E' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); },
+  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 皮肤: 存.get('skin') || '绿', 数排: 存.get('sort') || '支行', 版本: '网页版 3.2'}}),
+  点, 读, 栏: 色 => { $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue(色 === '绿' ? '--deep' : '--bg').trim(); },
   async 撤(号) { const i = 队.findIndex(q => q.号 === 号 && q.况 === '待发' && !q.在发); if (i < 0) return false; 队.splice(i, 1); await 存队(); return true; },
   async 刷() { await 取(); 送(); },
-  设(k, v) { if (k === '外观') 存.set('look', v); else if (k === '数排') 存.set('sort', v); },
+  设(k, v) { if (k === '外观') 存.set('look', v); else if (k === '皮肤') 存.set('skin', v); else if (k === '数排') 存.set('sort', v); },
   锁: () => 上锁(), 清: () => 清掉(), 震() {}, 去() {},
   装() { if (装) { 装.prompt(); 装 = null; 后端.能装 = false; 画(); } },
   门点(a) { if (a === '清' && confirm('清掉这台手机上的配对？再用要重新扫码。')) 清掉(); else if (a === '应用') location.href = 'intent://pair' + 链 + '#Intent;scheme=matters;package=cn.local.matters;end'; },

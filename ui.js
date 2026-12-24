@@ -208,7 +208,7 @@ const 页们 = {
     const s = v.设 || {}, 久 = 电脑久(v), 通 = v.网 === 'ok' && !久, 等 = v.队.filter(悬).length;
     const 开关 = (i, 名, 题, 副) => `<button class="st" role="switch" aria-checked="${!!s[名]}" data-a="开关" data-v="${名}">${图(i)}<div>${题}${副 ? `<small>${副}</small>` : ''}</div><span class="tg"></span></button>`;
     const 去 = (i, a, 题, 副, 右 = '', 色 = '') => `<button class="st" data-a="${a}">${图(i)}<div>${题}${副 ? `<small>${副}</small>` : ''}</div><span class="${色}">${右}${图('右', 18)}</span></button>`;
-    const 色名 = {自动: '跟随手机', 浅: '浅色', 深: '深色'}[s.外观 || '自动'];
+    const 色名 = `${s.皮肤 === '素白' ? '素白青瓷' : '标准绿'} · ${{自动: '跟随手机', 浅: '浅色', 深: '深色'}[s.外观 || '自动']}`;
     return `<div class="top"><h1>我的</h1></div><main>
       <section class="lk"><div class="g"><span class="n">${图('机', 25, 1.7)}</span><span class="ln ${通 ? '' : 'x'}"></span><span class="n">${图('脑', 25, 1.7)}</span></div>
         <h2>${v.网 === 'err' ? '联动停了' : v.网 === 'off' ? '手机没连上网' : 久 ? '电脑没开着' : '联动正常'}</h2><p>${v.网 !== 'ok' ? esc(v.错话) : v.态 ? `电脑 ${日(new Date(v.态.更新于)) === 日() ? '今天' : 月日(日(new Date(v.态.更新于)))} ${时分(v.态.更新于)} 更新${等 ? `，还有 ${等} 条等它来取` : '，你点的都办完了'}` : '正在从信箱取'}</p><button class="btn" data-a="刷">${图('刷', 18)}马上同步</button></section>
@@ -227,7 +227,7 @@ function 画() {
   if (手) { 欠画 = true; return; }
   const 新 = `<div class="pg">${页们[页](v)}</div>${v.态 && 页 === '事项' && 筛 !== '已办结' ? `<button class="fab" data-a="加" aria-label="新增一件">${图('加', 27, 2.2)}</button>` : ''}${底栏(v)}`;
   if (新 !== 上画) { const c = $('.chips'), x = c && c.scrollLeft, y = scrollY, 横 = {}, 划的 = f => document.querySelectorAll('#app [data-x]').forEach(f); 划的(e => { 横[e.dataset.x] = e.scrollLeft; }); $('#app').innerHTML = 上画 = 新; const c2 = $('.chips'); if (c2 && x) c2.scrollLeft = x; 划的(e => { if (横[e.dataset.x]) e.scrollLeft = 横[e.dataset.x]; }); scrollTo(0, y); }
-  后端.栏(看着 != null || 搜 != null ? '底' : 页 === '今天' || 页 === '事项' || 页 === '数据' && v.数 ? '绿' : '底');
+  后端.栏(素白() || 看着 != null || 搜 != null ? '底' : 页 === '今天' || 页 === '事项' || 页 === '数据' && v.数 ? '绿' : '底');
   画搜(v); 画细(v);
 }
 function 画搜(v) {
@@ -396,7 +396,8 @@ document.addEventListener('click', async e => {
   else if (a === '支记') 问格(d, b.dataset.b);
   else if (a === '停过') { const v = 后端.看().设; 纸(头('手机把后台停掉了', `${停话(v.停过)}，期间电脑上的变化没有响。现在已经接上了`) + `<ol class="how"><li>打开最近任务，按住「有数」那张卡片，点<b>锁</b>的图标。锁上以后，划掉、一键清理都不会停它</li><li>「开机自启动」要开着${v.自启权 === false ? '，<b>现在是关的</b>' : ''}</li></ol>${脚('去看自启动', 'pri', '知道了')}`, () => { 后端.去('自启'); }); 后端.设('停过', ''); 画(); }
   else if (a === '开关') { const v = 后端.看().设; await 后端.设(b.dataset.v, !v[b.dataset.v]); 后端.震(0); 画(); }
-  else if (a === '外观') { const x = ['自动', '浅', '深']; await 后端.设('外观', x[(x.indexOf(后端.看().设.外观 || '自动') + 1) % 3]); 上色(); 画(); }
+  else if (a === '外观') 纸(头('外观', '点一下就换，只管这台手机') + `<div class="skn">${[['绿', '标准绿', ''], ['素白', '素白青瓷', 'w']].map(([k, n, c]) => `<button type="button" data-a="换肤" data-k="皮肤" data-v="${k}" class="${c}"><span class="mini"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i><i class="f"></i></span>${n}</button>`).join('')}</div><div class="tri">${[['自动', '跟随手机'], ['浅', '浅色'], ['深', '深色']].map(([k, n]) => `<button type="button" data-a="换肤" data-k="外观" data-v="${k}">${n}</button>`).join('')}</div>`), 肤亮();
+  else if (a === '换肤') { await 后端.设(b.dataset.k, b.dataset.v); 后端.震(0); 上色(); 上画 = ''; 画(); 肤亮(); }
   else if (a.startsWith('去')) 后端.去(a.slice(1));
   else if (a === '装') 后端.装();
   else if (a === '锁') 后端.锁();
@@ -442,7 +443,9 @@ $('#sheet').addEventListener('scroll', 顶字, {passive: true});
 
 /* ================================================================ 深色浅色 */
 const 暗 = matchMedia('(prefers-color-scheme:dark)');
-function 上色() { const s = (后端.看().设 || {}).外观 || '自动'; document.documentElement.dataset.theme = s === '深' || s === '自动' && (后端.暗 ? 后端.暗() : 暗.matches) ? 'dark' : 'light'; }
+const 素白 = () => (后端.看().设 || {}).皮肤 === '素白';
+function 肤亮() { const s = 后端.看().设, 现在 = {皮肤: s.皮肤 || '绿', 外观: s.外观 || '自动'}; for (const x of $('#dlg').querySelectorAll('[data-a="换肤"]')) { const 是 = 现在[x.dataset.k] === x.dataset.v; x.classList.toggle('on', 是); x.setAttribute('aria-pressed', 是); } }
+function 上色() { const s = (后端.看().设 || {}).外观 || '自动'; document.documentElement.dataset.skin = 素白() ? 'w' : ''; document.documentElement.dataset.theme = s === '深' || s === '自动' && (后端.暗 ? 后端.暗() : 暗.matches) ? 'dark' : 'light'; }
 暗.addEventListener('change', () => { 上色(); 上画 = ''; 画(); });
 $('#ptr').innerHTML = 图('刷', 20, 2.2);
 /* 过了零点，日期和「今天」要跟着换 */
