@@ -168,8 +168,8 @@ function 转() {
 
 const 后端 = {
   原生: false, 能装: false,
-  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 数排: 存.get('sort') || '支行', 版本: '网页版 3.0'}}),
-  点, 读, 栏: 色 => { $('meta[name=theme-color]').content = 色 === '绿' ? '#12352B' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); },
+  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 数排: 存.get('sort') || '支行', 版本: '网页版 3.1'}}),
+  点, 读, 栏: 色 => { $('meta[name=theme-color]').content = 色 === '绿' ? '#1F644E' : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); },
   async 撤(号) { const i = 队.findIndex(q => q.号 === 号 && q.况 === '待发' && !q.在发); if (i < 0) return false; 队.splice(i, 1); await 存队(); return true; },
   async 刷() { await 取(); 送(); },
   设(k, v) { if (k === '外观') 存.set('look', v); else if (k === '数排') 存.set('sort', v); },
