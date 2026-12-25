@@ -168,7 +168,7 @@ function 转() {
 
 const 后端 = {
   原生: false, 能装: false,
-  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 皮肤: 存.get('skin') || '绿', 数排: 存.get('sort') || '支行', 版本: '网页版 3.2'}}),
+  看: () => ({开了: !!钥, 态, 队, 闻, 网, 错话, 数: 数 && 数.线 ? 数 : null, 设: {外观: 存.get('look') || '自动', 皮肤: 存.get('skin') || '绿', 数排: 存.get('sort') || '支行', 版本: '网页版 3.3'}}),
   点, 读, 栏: 色 => { $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue(色 === '绿' ? '--deep' : '--bg').trim(); },
   async 撤(号) { const i = 队.findIndex(q => q.号 === 号 && q.况 === '待发' && !q.在发); if (i < 0) return false; 队.splice(i, 1); await 存队(); return true; },
   async 刷() { await 取(); 送(); },

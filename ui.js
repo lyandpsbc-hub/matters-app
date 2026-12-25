@@ -23,6 +23,7 @@ const 源名 = s => ({聊天: '聊定的事', 自动: '自动归集'}[s] || s);
 const 悬 = q => q.况 === '待发' || q.况 === '已发';
 
 let 页 = '今天', 看着 = null;                        // 看着＝打开着的那件事的编号
+let 痕月 = 0;                                        // 0＝这个月，1＝上个月
 let 筛 = '全部', 选日 = null, 支看 = '支行', 搜 = null;   // 搜＝null 没在搜
 let 上画 = '', 上细 = '', 手 = false, 欠画 = false;    // 手＝手指正拖着，先不重画
 const 滚 = {};
@@ -32,23 +33,39 @@ function 现(v = 后端.看()) {
   const s = JSON.parse(JSON.stringify({进行: v.态.进行, 已结: v.态.已结}));
   for (const q of v.队.filter(悬)) {
     const c = q.令, d = [...s.进行, ...s.已结].find(x => x.编号 === c.编号 && x.认 === c.认);
-    if (c.做 === '落') { s.进行.push({编号: q.号, 新: true, 等: true, 标题: c.标题, 期限: c.期限 || null, 要点: c.要点 || '', 类别: '待办', 谁办: '', 记录: [], 状态: '进行中'}); continue; }
+    if (c.做 === '落') { s.进行.push({编号: q.号, 新: true, 等: true, 标题: c.标题, 期限: c.期限 || null, 提醒: c.提醒 || null, 提前: c.提前 || 0, 要点: c.要点 || '', 类别: '待办', 谁办: '', 记录: [], 状态: '进行中'}); continue; }
     if (!d) continue;
     d.等 = true;
     if (c.做 === '办结') { d.状态 = '办结'; d.结于 = `${日(new Date(c.于))} ${时分(c.于)}`; s.进行 = s.进行.filter(x => x !== d); if (!s.已结.includes(d)) s.已结.unshift(d); }
     else if (c.做 === '重开') { d.状态 = '进行中'; s.已结 = s.已结.filter(x => x !== d); if (!s.进行.includes(d)) s.进行.push(d); }
-    else if (c.做 === '改期') d.期限 = c.期限 || null;
+    else if (c.做 === '改期') { d.期限 = c.期限 || null; if ('提醒' in c) d.提醒 = c.提醒 || null; }
+    else if (c.做 === '提醒') { d.提醒 = c.提醒 || null; d.提前 = c.提前 || 0; if (d.提醒 && !d.期限) d.期限 = d.提醒.slice(0, 10); }
     else if (c.做 === '记') d.记录.unshift({时间: `${日(new Date(c.于)).slice(5)} ${时分(c.于)}`, 来源: '手机', 内容: c.内容, 等: true});
     else if (c.做 === '标' && d.回执) { const g = d.回执.格.find(x => x.支行 === c.支行); if (g) { g.状态 = c.状态 === '清除' ? '没见到' : c.状态; g.说明 = c.说明 || ''; g.等 = true; } }
   }
   s.进行.sort((a, b) => (a.期限 || '9999').localeCompare(b.期限 || '9999') || (a.新 ? 1 : 0) - (b.新 ? 1 : 0) || a.编号 - b.编号);
   return s;
 }
+/* 工作留痕：做完的事一行一条，跟要办的分开。先按我点的显示 */
+function 现痕(v) {
+  let 条 = (v.态 && v.态.痕 || []).slice();
+  for (const q of v.队.filter(悬)) {
+    if (q.令.做 === '留') 条.unshift({序号: q.号, 日: q.令.日, 内容: q.令.内容, 类: '', 来源: '手机', 等: true});
+    else if (q.令.做 === '抹') 条 = 条.filter(x => x.序号 !== q.令.序号);
+  }
+  return 条.sort((a, b) => b.日.localeCompare(a.日));
+}
+/* 到点提醒：提醒＝事情的时刻「2026-12-26 15:00」，提前＝早几分钟响 */
+const 点刻 = s => { const [d, t] = s.split(' '), x = 解日(d), [h, m] = t.split(':'); x.setHours(+h, +m, 0, 0); return x.getTime(); };
+const 没响 = d => !!d.提醒 && d.状态 === '进行中' && 点刻(d.提醒) - (d.提前 || 0) * 6e4 > Date.now();
+const 点话 = d => `${近日(d.提醒.slice(0, 10))} ${d.提醒.slice(11)}`;
+const 挪点 = (d, 期) => { if (!d.提醒 || !期 || 期 === d.期限 || d.提醒.slice(0, 10) !== d.期限 || !没响(d)) return d.提醒 || ''; const x = 期 + d.提醒.slice(10); return 点刻(x) - (d.提前 || 0) * 6e4 > Date.now() ? x : ''; };      // 期限挪了一天，当天几点响的跟着挪
+const 铃 = (d, 组 = '') => 没响(d) ? `<span class="c-g bel">${图('钟', 14, 2.1)}${d.提醒.slice(0, 10) === d.期限 && 组 !== '带日' ? d.提醒.slice(11) : 点话(d)}</span>` : '';
 function 找(no) { const v = 后端.看(); if (!v.态) return null; const s = 现(v); return [...s.进行, ...s.已结].find(d => String(d.编号) === String(no)); }
 const 没读 = (v, no) => v.闻.some(x => !x.读 && String(x.编号) === String(no));
 const 电脑久 = v => !!v.态 && Date.now() - v.态.更新于 > (v.态.心跳 + 150) * 1000;
-const 叫 = c => ({办结: '办结', 重开: '重新打开', 改期: c.期限 ? `期限改到 ${近日(c.期限)}` : '去掉期限', 记: `记一笔：${c.内容}`, 落: '新增一件', 标: `${c.支行}：${c.状态 === '清除' ? '去掉标记' : c.状态}${c.说明 ? '，' + c.说明 : ''}`}[c.做] || c.做);
-const 题 = (v, c) => c.标题 || (v.态 && [...v.态.进行, ...v.态.已结].find(x => x.编号 === c.编号) || {}).标题 || `${c.编号} 号`;
+const 叫 = c => ({办结: '办结', 重开: '重新打开', 改期: c.期限 ? `期限改到 ${近日(c.期限)}` : '去掉期限', 提醒: c.提醒 ? `提醒定在 ${点话(c)}` : '不提醒了', 留: `工作留痕：${c.内容}`, 抹: '去掉一条工作留痕', 记: `记一笔：${c.内容}`, 落: '新增一件', 标: `${c.支行}：${c.状态 === '清除' ? '去掉标记' : c.状态}${c.说明 ? '，' + c.说明 : ''}`}[c.做] || c.做);
+const 题 = (v, c) => c.做 === '留' || c.做 === '抹' ? (c.做 === '抹' ? c.内容 : 近日(c.日)) : c.标题 || (v.态 && [...v.态.进行, ...v.态.已结].find(x => x.编号 === c.编号) || {}).标题 || `${c.编号} 号`;
 /* 记录里的「期限：2026-12-30 → 2026-12-29」换成好读的 */
 const 顺 = s => String(s).replace(/期限：(\S+) → (\S+)/, (_, a, b) => { const f = x => /^\d{4}-\d\d-\d\d$/.test(x) ? 近日(x) : '不定期限'; return `期限从${f(a)}改到${f(b)}`; });
 
@@ -81,6 +98,30 @@ function 认期(s) {
   return null;
 }
 
+/* 从一句话里认钟点：下午3点、三点半、9:30、半小时后。没说上午下午的，1 点到 6 点当下午（跟电脑上一套认法） */
+const 认数 = x => { if (/^\d+$/.test(x)) return +x; const 表 = {零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9}, i = x.indexOf('十'); return i >= 0 ? (i ? 表[x[0]] : 1) * 10 + (表[x[i + 1]] || 0) : [...x].reduce((n, k) => n * 10 + 表[k], 0); };
+const 点式1 = /(凌晨|清晨|清早|早上|早晨|上午|中午|正午|下午|午后|傍晚|晚上|晚间|夜里|半夜|明早|明晚|今早|今晚|早|晚)?\s*(?<!\d)(\d{1,2})\s*[:：]\s*([0-5]\d)(?!\d)/, 点式2 = /(凌晨|清晨|清早|早上|早晨|上午|中午|正午|下午|午后|傍晚|晚上|晚间|夜里|半夜|明早|明晚|今早|今晚|早|晚)?\s*(?<![\d第])(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*(?:点钟|点整|点|时(?!候|间|段|限|期|常|效))\s*(?:(半)|(一刻|三刻)|(\d{1,2}|[零〇一二两三四五六七八九十]{1,3})\s*分?(?!天|个|家|件|户|笔|号|月|万|人))?/;
+function 认点(s) {
+  let m = 点式1.exec(s), 时, 分;
+  if (m) { 时 = +m[2]; 分 = +m[3]; }
+  else { m = 点式2.exec(s); if (!m || /^[建意评儿子]/.test(s.slice(m.index + m[0].length))) return null; 时 = 认数(m[2]); 分 = m[3] ? 30 : m[4] ? {一刻: 15, 三刻: 45}[m[4]] : m[5] ? 认数(m[5]) : 0; }
+  if (时 > 24 || 分 > 59) return null;
+  const 段 = m[1] || '';
+  if (时 < 12 && (/下午|午后|傍晚|晚/.test(段) || /[中正]午/.test(段) && 时 < 6 || !段 && 时 >= 1 && 时 <= 6 && m[2][0] !== '0')) 时 += 12; else if (时 === 12 && /凌晨|半夜|夜里/.test(段)) 时 = 0;
+  return `${p2(时 % 24)}:${p2(分)}`;
+}
+/* 一句话 → {期限, 提醒, 提前}；没说的留空 */
+function 认话(s) {
+  const 前 = /提前\s*(半|\d{1,3}|[一二两三四五六七八九十]{1,3})\s*个?\s*(分钟|分|小时|钟头)/.exec(s), 提前 = 前 ? (前[1] === '半' ? .5 : 认数(前[1])) * (前[2][0] === '分' ? 1 : 60) : 0;
+  if (前) s = s.replace(前[0], '');
+  const 后 = /(半|\d{1,3}|[一二两三四五六七八九十]{1,3})\s*个?\s*(半)?\s*(分钟|小时|钟头)\s*(?:之?后|以后)/.exec(s);
+  if (后) { const t = new Date(Date.now() + ((后[1] === '半' ? 30 : 认数(后[1]) * (后[3] === '分钟' ? 1 : 60)) + (后[2] ? 30 : 0)) * 6e4); return {期限: 日(t), 提醒: `${日(t)} ${时分(t)}`, 提前: 0}; }
+  const 期 = 认期(s), 点 = 认点(s);
+  if (!点) return {期限: 期 ? 期.期限 : '', 提醒: '', 提前: 0};
+  let d = 期 ? 期.期限 : 日(); if (!期 && 点刻(`${d} ${点}`) <= Date.now()) d = 加天(1);
+  return 点刻(`${d} ${点}`) - 提前 * 6e4 > Date.now() ? {期限: d, 提醒: `${d} ${点}`, 提前} : {期限: d, 提醒: '', 提前: 0};
+}
+
 /* ================================================================ 一块一块 */
 const 段 = k => `<span class="seg">${k.格.map(g => `<i class="${格色[g.状态] || ''}"></i>`).join('')}</span>`;
 const 差谁 = k => { const x = k.格.filter(g => !齐(g)).map(g => g.支行); return x.length ? `<em>还差</em> ${esc(x.slice(0, 5).join('、'))}${x.length > 5 ? ` 等 ${x.length} 家` : ''}` : '<span class="c-g">都交齐了</span>'; };
@@ -95,10 +136,11 @@ function 行(v, d, 组 = '') {
   if (结) 料.push(`<span>${d.结于 ? 近日(d.结于.slice(0, 10)) + ' ' : ''}${esc(d.状态)}</span>`);
   else if (n != null && n < 0) 料.push(`<span class="c-bad">${期话(n)}</span>`);
   else if (n != null && !(组 === '今天' || 组 === '明天')) 料.push(`<span class="${n <= 2 ? 'c-warn' : ''}">${近日(d.期限)}</span>`);
+  if (没响(d)) 料.push(铃(d));
   if (d.等) 料.push('<span class="c-b">等电脑记下</span>');
   料.push(`<span>${esc(d.类别)}</span>`);
   if (d.谁办) 料.push(`<span>${esc(d.谁办)}</span>`);
-  const 近 = !结 && !k && d.记录.find(x => !/^(期限：|办结|重新打开|落|新增|建)/.test(x.内容));
+  const 近 = !结 && !k && d.记录.find(x => !/^(期限：|提醒定在|不提醒了|办结|重新打开|落|新增|建|要点|材料|标题：)/.test(x.内容));
   return `<div class="sw" data-no="${esc(d.编号)}">${结 || d.新 ? '' : `<div class="ac"><button data-a="改期" data-no="${esc(d.编号)}">${图('期')}改期限</button><button data-a="记" data-no="${esc(d.编号)}">${图('记')}记一笔</button></div>`}
     <div class="row">${结 ? `<span class="ck on"><i>${图('勾', 15, 3)}</i></span>` : `<button class="ck ${期色(n)}" data-a="勾" data-no="${esc(d.编号)}" aria-label="办结" ${d.新 ? 'disabled' : ''}><i>${图('勾', 15, 3)}</i></button>`}
     <button class="bd" data-a="看" data-no="${esc(d.编号)}"><h3><span>${亮(d.标题)}</span>${没读(v, d.编号) ? '<i aria-label="有变化"></i>' : ''}</h3><div class="mt">${料.join('')}</div>
@@ -116,7 +158,7 @@ const 未看 = v => v.闻.filter(x => !x.读 && x.编号 !== 数号).length;
 function 小行(v, d) {
   const n = 差(d.期限), k = d.回执;
   return `<div class="sw it"><div class="row"><button class="ck ${期色(n)}" data-a="勾" data-no="${esc(d.编号)}" aria-label="办结" ${d.新 ? 'disabled' : ''}><i>${图('勾', 14, 3)}</i></button><button class="bd" data-a="看" data-no="${esc(d.编号)}"><h3><span>${esc(d.标题)}</span>${没读(v, d.编号) ? '<i aria-label="有变化"></i>' : ''}</h3>
-    <div class="mt"><span class="${期色(n) ? 'c-' + 期色(n) : ''}">${n == null ? '没定期限' : n < 0 ? 期话(n) : 近日(d.期限)}</span>${d.等 ? '<span class="c-b">等电脑记下</span>' : k ? `<span>收到 ${k.收到}/${k.应收} 家</span>` : d.谁办 ? `<span>${esc(d.谁办)}</span>` : ''}</div></button></div></div>`;
+    <div class="mt"><span class="${期色(n) ? 'c-' + 期色(n) : ''}">${n == null ? '没定期限' : n < 0 ? 期话(n) : 近日(d.期限)}</span>${铃(d)}${d.等 ? '<span class="c-b">等电脑记下</span>' : k ? `<span>收到 ${k.收到}/${k.应收} 家</span>` : d.谁办 ? `<span>${esc(d.谁办)}</span>` : ''}</div></button></div></div>`;
 }
 const 卡头 = (题, 右, a, v2 = '') => `<button class="ch0" data-a="${a}" data-v="${v2}"><h2>${题}</h2><small>${右}${图('右', 16, 2)}</small></button>`;
 function 事卡(v, s) {
@@ -142,6 +184,11 @@ function 支卡(v, s) {
   return `<section class="card">${卡头(没.length + 说.length ? '支行还没交' : '支行回执', `${件.length} 件在收`, '页', '支行')}<div class="seg">${支.map(x => `<i class="${!x.欠 ? 'ok' : x.说 ? 'info' : ''}"></i>`).join('')}</div><p class="miss">${[没.length && 列(没, 6), 说.length && `${列(说, 4)}<em> 口头回复了</em>`].filter(Boolean).join('；') || `<span class="c-g">${件.length} 件都交齐了</span>`}</p></section>`;
 }
 
+function 痕卡(v) {
+  const 全 = 现痕(v), 月 = 日().slice(0, 7), 今 = 全.filter(x => x.日 === 日()), n = 全.filter(x => x.日.startsWith(月)).length;
+  return `<section class="card hm hj">${卡头('工作留痕', n ? `本月 ${n} 条` : '看上个月', '页', '留痕')}${今.slice(0, 3).map(x => `<p class="hen" data-a="看痕" data-v="${esc(x.序号)}">${图('勾', 15, 2.6)}<span>${esc(x.内容)}</span></p>`).join('') || '<p class="nil0">今天做完了什么，随手记一行，月初出上个月的工作记录</p>'}${今.length > 3 ? `<button class="more" data-a="页" data-v="留痕">今天还有 ${今.length - 3} 条${图('右', 16, 2.2)}</button>` : ''}<button class="more" data-a="留">${图('记', 17, 2)}记一行</button></section>`;
+}
+
 /* ================================================================ 各页。底栏四个：今天、数据、支行、我的；事项（完整清单）和动态从「今天」进去 */
 const 页们 = {
   今天(v) {
@@ -149,7 +196,7 @@ const 页们 = {
     const 过 = 数(n => n != null && n < 0), 今 = 数(n => n === 0), 明 = 数(n => n === 1);
     const 总 = !v.态 ? '正在从信箱取' : [过 && `<span>过期<b>${过}</b>件</span>`, 今 && `<span>今天到期<b>${今}</b>件</span>`, 明 && `<span>明天<b>${明}</b>件</span>`].filter(Boolean).join('') || (s.进行.length ? '今明两天没有到期的' : '手上没有要跟的事');
     return `<div class="hero td"><div class="r1"><div class="date"><b>${d0.getDate()}</b><span><i>${d0.getMonth() + 1}月　星期${周字[d0.getDay()]}</i><button class="pill ${药[0]}" data-a="态"><i></i>${药[1]}</button></span></div>${v.设.制度 ? `<button class="ib" data-a="去制度" aria-label="打开制度库">${图('书', 23)}</button>` : ''}<button class="ib" data-a="搜" aria-label="搜索">${图('搜')}</button><button class="ib" data-a="页" data-v="动态" aria-label="动态${新 ? `，${新} 条没看` : ''}">${图('铃')}${新 ? `<u>${新 > 99 ? '99+' : 新}</u>` : ''}</button></div>
-      <p class="sum">${总}</p></div><main class="body">${话条(v)}${v.态 ? 事卡(v, s) + 数卡(v) + 支卡(v, s) : v.网 === 'ok' ? '<div class="sk"></div><div class="sk"></div><div class="sk"></div>' : ''}</main>`;
+      <p class="sum">${总}</p></div><main class="body">${话条(v)}${v.态 ? 事卡(v, s) + 数卡(v) + 支卡(v, s) + (v.态.痕 ? 痕卡(v) : '') : v.网 === 'ok' ? '<div class="sk"></div><div class="sk"></div><div class="sk"></div>' : ''}</main>`;
   },
   事项(v) {
     const s = v.态 ? 现(v) : {进行: [], 已结: []}, 数 = f => s.进行.filter(d => f(差(d.期限))).length;
@@ -178,6 +225,13 @@ const 页们 = {
     }
     return `<div class="hero"><div class="r1 sb0"><button class="ib" data-a="页" data-v="今天" aria-label="返回">${图('左', 25, 2)}</button><h1>全部事项</h1><button class="ib" data-a="搜" aria-label="搜索">${图('搜')}</button></div>
       <p class="sum">${总}</p><div class="week">${带}</div></div><main class="body">${体}</main>`;
+  },
+  留痕(v) {
+    const 全 = v.态 ? 现痕(v) : [], 月们 = [日().slice(0, 7), 日(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)).slice(0, 7)], 有 = 全.filter(x => x.日.startsWith(月们[痕月])), 组 = {};
+    有.forEach(x => (组[x.日] = 组[x.日] || []).push(x));
+    return `<div class="top bk0"><button class="ib" data-a="页" data-v="今天" aria-label="返回">${图('左', 25, 2)}</button><div><h1>工作留痕</h1><p>做完的工作一行一条，不算待办、不提醒</p></div></div><main><div class="two-s">${月们.map((m, i) => `<button data-a="痕月" data-v="${i}" class="${痕月 === i ? 'on' : ''}">${+m.slice(5)}月　${全.filter(x => x.日.startsWith(m)).length} 条</button>`).join('')}</div>
+      ${Object.keys(组).map(d => `<div class="sec">${差(d) === 0 ? '今天' : 差(d) === -1 ? '昨天' : `${月日(d)} ${周(解日(d))}`}<small>${组[d].length} 条</small></div><div class="card hs">${组[d].map(x => `<button data-a="看痕" data-v="${esc(x.序号)}"><span>${esc(x.内容)}</span>${x.类 || x.等 ? `<small>${x.等 ? '<em class="c-b">等电脑记下</em>' : esc(x.类)}</small>` : ''}</button>`).join('')}</div>`).join('') || 空('记', 痕月 ? '上个月没有留痕' : '这个月还没有留痕', '开了会、打了电话、出了材料，点右下角记一行')}
+      <p class="hint">整份工作记录在电脑上出：工作台「事项跟进」→「工作留痕」。办结的事项和出过的报表会自动写进去</p></main>`;
   },
   数据: v => 数据页(v),
   支行(v) {
@@ -212,20 +266,20 @@ const 页们 = {
     return `<div class="top"><h1>我的</h1></div><main>
       <section class="lk"><div class="g"><span class="n">${图('机', 25, 1.7)}</span><span class="ln ${通 ? '' : 'x'}"></span><span class="n">${图('脑', 25, 1.7)}</span></div>
         <h2>${v.网 === 'err' ? '联动停了' : v.网 === 'off' ? '手机没连上网' : 久 ? '电脑没开着' : '联动正常'}</h2><p>${v.网 !== 'ok' ? esc(v.错话) : v.态 ? `电脑 ${日(new Date(v.态.更新于)) === 日() ? '今天' : 月日(日(new Date(v.态.更新于)))} ${时分(v.态.更新于)} 更新${等 ? `，还有 ${等} 条等它来取` : '，你点的都办完了'}` : '正在从信箱取'}</p><button class="btn" data-a="刷">${图('刷', 18)}马上同步</button></section>
-      ${后端.原生 ? `<div class="sec">提醒</div><div class="set">${开关('脑', '提变化', '电脑上有变化', '记了一笔、改了期限、新增或办结')}${开关('档', '提回执', '支行回执到了')}${开关('数', '提数', '今天的数出来了', '锁屏上不显示数字')}${开关('历', '提早报', `每天 ${esc(s.早报时间 || '08:30')} 提醒到期的`, '今天到期和已经过期的，没有就不响')}${开关('月', '夜静', '夜里不响', '22:00 到次日 7:30 只进通知栏，不出声')}</div>
+      ${后端.原生 ? `<div class="sec">提醒</div><div class="set">${开关('钟', '响铃', '到点提醒出声', '用闹钟的声音，手机静音也响；关了只震动')}<button class="st" data-a="去试响">${图('铃')}<div>试一下<small>点完 5 秒后响，可以先锁屏</small></div><span>${图('右', 18)}</span></button></div><div class="sec">有变化时响</div><div class="set">${开关('脑', '提变化', '电脑上有变化', '记了一笔、改了期限、新增或办结')}${开关('档', '提回执', '支行回执到了')}${开关('数', '提数', '今天的数出来了', '锁屏上不显示数字')}${开关('历', '提早报', `每天 ${esc(s.早报时间 || '08:30')} 提醒到期的`, '今天到期和已经过期的，没有就不响')}${开关('月', '夜静', '夜里不响', '22:00 到次日 7:30 只进通知栏；自己定了几点的照响')}</div>
       <div class="sec">锁屏也能响，要这三样都开着</div><div class="set">${去('铃', '去通知', '通知', '', s.通知权 ? '开着' : '去打开', s.通知权 ? 'ok' : 'bad')}${去('电', '去电池', '后台不限制耗电', '', s.电池权 ? '开着' : '去打开', s.电池权 ? 'ok' : 'bad')}${s.自启权 == null ? 去('启', '去自启', '开机自启动', '手机不告诉应用开没开，进去看一眼', '去看看') : 去('启', '去自启', '开机自启动', '', s.自启权 ? '开着' : '去打开', s.自启权 ? 'ok' : 'bad')}</div>
       <div class="sec">安全</div><div class="set">${开关('指', '指纹', '打开时验证指纹', '也可以用锁屏密码')}${开关('锁', '防截屏', '禁止截屏', '后台卡片里也看不到内容')}</div>` : ''}
       <div class="sec">其他</div><div class="set">${去('光', '外观', '外观', '', 色名)}${后端.能装 ? 去('加', '装', '放到手机桌面', '') : ''}${去('锁', '锁', '现在锁上', '')}<button class="st del" data-a="清">${图('删')}<div>这台手机不用了，清掉配对</div></button></div>
       <p class="hint">事项里的姓名、编号、车牌、金额，电脑送来之前就挡掉了，原文在电脑上看。「数据」页只有全行和支行的汇总数<br>有数 ${esc(s.版本 || '')}　内容全程加密，密码只有你知道</p></main>`;
   },
 };
-const 底栏 = v => { const 在 = 页 === '事项' || 页 === '动态' ? '今天' : 页; return `<nav class="tabs"><div>${[['今天', '日'], ['数据', '数'], ['支行', '楼'], ['我的', '人']].map(([t, i]) => `<button data-a="页" data-v="${t}" class="${在 === t ? 'on' : ''}"><span>${图(i, 24, 在 === t ? 2.1 : 1.8)}${t === '今天' && 在 !== t && 未看(v) || t === '数据' && 有数(v) ? '<i class="d"></i>' : ''}</span>${t}</button>`).join('')}</div></nav>`; };
+const 底栏 = v => { const 在 = ['事项', '动态', '留痕'].includes(页) ? '今天' : 页; return `<nav class="tabs"><div>${[['今天', '日'], ['数据', '数'], ['支行', '楼'], ['我的', '人']].map(([t, i]) => `<button data-a="页" data-v="${t}" class="${在 === t ? 'on' : ''}"><span>${图(i, 24, 在 === t ? 2.1 : 1.8)}${t === '今天' && 在 !== t && 未看(v) || t === '数据' && 有数(v) ? '<i class="d"></i>' : ''}</span>${t}</button>`).join('')}</div></nav>`; };
 
 function 画() {
   const v = 后端.看();
   if (!v.开了) return;
   if (手) { 欠画 = true; return; }
-  const 新 = `<div class="pg">${页们[页](v)}</div>${v.态 && 页 === '事项' && 筛 !== '已办结' ? `<button class="fab" data-a="加" aria-label="新增一件">${图('加', 27, 2.2)}</button>` : ''}${底栏(v)}`;
+  const 新 = `<div class="pg">${页们[页](v)}</div>${v.态 && 页 === '事项' && 筛 !== '已办结' ? `<button class="fab" data-a="加" aria-label="新增一件">${图('加', 27, 2.2)}</button>` : v.态 && 页 === '留痕' ? `<button class="fab" data-a="留" aria-label="记一行">${图('加', 27, 2.2)}</button>` : ''}${底栏(v)}`;
   if (新 !== 上画) { const c = $('.chips'), x = c && c.scrollLeft, y = scrollY, 横 = {}, 划的 = f => document.querySelectorAll('#app [data-x]').forEach(f); 划的(e => { 横[e.dataset.x] = e.scrollLeft; }); $('#app').innerHTML = 上画 = 新; const c2 = $('.chips'); if (c2 && x) c2.scrollLeft = x; 划的(e => { if (横[e.dataset.x]) e.scrollLeft = 横[e.dataset.x]; }); scrollTo(0, y); }
   后端.栏(素白() || 看着 != null || 搜 != null ? '底' : 页 === '今天' || 页 === '事项' || 页 === '数据' && v.数 ? '绿' : '底');
   画搜(v); 画细(v);
@@ -245,9 +299,9 @@ function 画细(v = 后端.看()) {
   const n = 差(d.期限), k = d.回执, 结 = d.状态 !== '进行中', 动 = !结 && !d.新, y = el.scrollTop, 开着 = el.classList.contains('on');
   const 数 = k && [['收到', 'ok', k.格.filter(齐).length], ['没填完', 'warn', k.格.filter(g => 格色[g.状态] === 'warn').length], ['口头回复', 'info', k.格.filter(g => g.状态 === '口头回复').length], ['没见到', '', k.格.filter(g => !格色[g.状态]).length]];
   const 新 = `<div class="nav"><button class="ib" data-a="回" aria-label="返回">${图('左', 26, 2)}</button><h1>${esc(d.标题)}</h1><span class="ib"></span></div>
-    <main><div class="dt"><div class="tags">${结 ? `<span class="tag g">${图('勾', 15, 2.6)}${esc(d.状态)}</span>` : `<span class="tag ${期色(n)}">${图('钟', 15, 2.1)}${期话(n)}</span>`}<span class="tag">${esc(d.类别)}</span>${d.等 ? '<span class="tag b">等电脑记下</span>' : ''}</div><h2>${esc(d.标题)}</h2></div>
+    <main><div class="dt"><div class="tags">${结 ? `<span class="tag g">${图('勾', 15, 2.6)}${esc(d.状态)}</span>` : `<span class="tag ${期色(n)}">${图('钟', 15, 2.1)}${期话(n)}</span>`}<span class="tag">${esc(d.类别)}</span>${d.谁办 ? `<span class="tag">${esc(d.谁办)}</span>` : ''}${d.新 ? '' : `<span class="tag">${esc(d.编号)} 号</span>`}${d.等 ? '<span class="tag b">等电脑记下</span>' : ''}</div><h2>${esc(d.标题)}</h2></div>
       ${话条(v)}
-      <div class="facts">${动 ? '<button class="f" data-a="改期">' : '<div>'}<small>期限</small><b>${d.期限 ? (n >= 0 && n <= 2 ? `${近日(d.期限)} ${解日(d.期限).getMonth() + 1}-${解日(d.期限).getDate()}` : 近日(d.期限)) : '没定'}${动 ? 图('右', 18) : ''}</b>${动 ? '</button>' : '</div>'}<div><small>${d.谁办 ? '谁办' : '编号'}</small><b>${d.谁办 ? esc(d.谁办) : d.新 ? '等电脑编号' : `${esc(d.编号)} 号`}</b></div></div>
+      <div class="facts">${动 ? '<button class="f" data-a="改期">' : '<div>'}<small>期限</small><b>${d.期限 ? (n >= 0 && n <= 2 ? `${近日(d.期限)} ${解日(d.期限).getMonth() + 1}-${解日(d.期限).getDate()}` : 近日(d.期限)) : '没定'}${动 ? 图('右', 18) : ''}</b>${动 ? '</button>' : '</div>'}${动 ? '<button class="f" data-a="响">' : '<div>'}<small>提醒${没响(d) && d.提前 ? ` · 提前 ${d.提前} 分钟` : d.提醒 && !没响(d) ? ' · 响过了' : ''}</small><b class="${没响(d) || !d.提醒 ? '' : 'pst'}">${d.提醒 ? 点话(d).replace(/ 周./, '') : '不提醒'}${动 ? 图('右', 18) : ''}</b>${动 ? '</button>' : '</div>'}</div>
       ${d.要点 ? `<div class="card pt"><h4>要点</h4><p>${esc(d.要点)}</p></div>` : ''}
       ${k ? `<div class="card"><div class="rc">${环(k, 84)}<ul>${数.map(([t, c, x]) => `<li><i class="${c}"></i>${t}<b>${x}</b></li>`).join('')}</ul></div><div class="grid">${k.格.map(g => `<button class="cell ${格色[g.状态] || ''}" data-a="格" data-b="${esc(g.支行)}" ${动 ? '' : 'disabled'}><b>${esc(g.支行)}${齐(g) ? 图('勾', 16, 2.8) : ''}</b><span>${g.等 ? '等电脑记下' : g.状态 === '口头回复' && g.说明 ? esc(g.说明) : esc(g.状态) + (g.共 && !齐(g) && g.状态 !== '没见到' ? ` ${g.填了}/${g.共}` : '')}</span></button>`).join('')}</div></div>` : ''}
       ${d.记录.length ? `<div class="sec">经过</div><div class="card"><ul class="tl">${d.记录.map(x => `<li>${esc(顺(x.内容))}<small>${esc(x.时间)}　${esc(源名(x.来源))}${x.等 ? '　等电脑记下' : ''}</small></li>`).join('')}</ul></div>` : ''}</main>
@@ -304,7 +358,7 @@ function 选期(选, 钮) { const d = 选 && 差(选) >= 0 ? 解日(选) : new D
 /* ---------------------------------------------------------------- 几张纸 */
 function 问记(d) { 纸(头('记一笔', d.标题) + `<textarea class="ta" name="内容" maxlength="400" placeholder="比如：问过了，说周五交" data-f></textarea>${脚('记下')}`, f => { if (!f.内容) return '还没写内容'; 后端.点({做: '记', 编号: d.编号, 认: d.认, 内容: f.内容}); 后端.震(1); 说('记下了，正在发给电脑'); }); }
 function 问期(d) {
-  纸(头('改期限', d.标题) + `<div id="cal"></div>${脚('改')}`, () => { const x = 历态.选 || null; if (x === (d.期限 || null)) return '期限没变'; const 号 = 后端.点({做: '改期', 编号: d.编号, 认: d.认, 期限: x || ''}, 4500); 后端.震(1); 说(x ? `期限改到${近日(x)}` : '期限去掉了', {撤: 号}); });
+  纸(头('改期限', d.标题) + `<div id="cal"></div>${脚('改')}`, () => { const x = 历态.选 || null; if (x === (d.期限 || null)) return '期限没变'; const 点 = 挪点(d, x), 挪 = 点 !== (d.提醒 || ''), 号 = 后端.点({做: '改期', 编号: d.编号, 认: d.认, 期限: x || '', ...(挪 ? {提醒: 点, 提前: 点 ? d.提前 || 0 : 0} : {})}, 4500); 后端.震(1); 说((x ? `期限改到${近日(x)}` : '期限去掉了') + (!挪 ? '' : 点 ? `，${点.slice(11)} 提醒也跟着挪` : '，提醒的点已经过了，不响了'), {撤: 号}); });
   选期(d.期限, x => x ? `改到${近日(x)}` : '不定期限');
 }
 function 问结(d) {
@@ -312,19 +366,75 @@ function 问结(d) {
   纸(头('办结', d.标题) + `${缺.length ? `<div class="note">${图('警', 18)}<span>还差 ${缺.length} 家没交：${esc(缺.slice(0, 6).map(g => g.支行).join('、'))}${缺.length > 6 ? ' 等' : ''}</span></div>` : ''}<div class="qk"></div><input class="in" name="说明" maxlength="150" placeholder="办结说明，可以不写">${脚(缺.length ? '仍然办结' : '办结')}`, f => { 结(d, f.说明); });
 }
 function 结(d, 说明 = '') { const 号 = 后端.点({做: '办结', 编号: d.编号, 认: d.认, 说明}, 4500); 后端.震(2); 收层('细'); 说(`办结了「${d.标题}」`, {撤: 号}); }
+/* 选几点响：上面挑哪天，中间拨钟点，下面选早几分钟。el＝放在哪；变＝拨一下告诉一声 */
+let 响态 = null;
+function 响画(el, 初, 变) {
+  const 今 = Date.now(), 整 = new Date(Math.ceil((今 + 9e5) / 18e5) * 18e5), 用 = 初.提醒 && 点刻(初.提醒) > 今 ? 初.提醒 : 初.期限 && 差(初.期限) > 0 ? `${初.期限} 09:00` : `${日(整)} ${时分(整)}`;
+  响态 = {日: 用.slice(0, 10), 时: +用.slice(11, 13), 分: +用.slice(14), 提前: 初.提前 || 0};
+  const 天 = [...Array(30)].map((_, i) => 加天(i)); if (差(响态.日) >= 30) 天.push(响态.日);
+  const 分们 = [...Array(12)].map((_, i) => i * 5); if (响态.分 % 5) { 分们.push(响态.分); 分们.sort((a, b) => a - b); }
+  const 早们 = [[0, '到点响'], [10, '提前 10 分'], [30, '提前 30 分']]; if (响态.提前 && !早们.some(x => x[0] === 响态.提前)) 早们[1] = [响态.提前, `提前 ${响态.提前} 分`];
+  el.innerHTML = `<div class="dys" data-x="dys">${天.map(x => `<button type="button" data-v="${x}"><small>${差(x) === 0 ? '今天' : 差(x) === 1 ? '明天' : 周(解日(x))}</small><b>${解日(x).getDate()}</b><i>${解日(x).getDate() === 1 || 差(x) >= 30 ? 解日(x).getMonth() + 1 + '月' : ''}</i></button>`).join('')}</div>
+    <div class="whs"><div class="whl" data-k="时" tabindex="0" role="listbox" aria-label="几点">${[...Array(24)].map((_, i) => `<b data-v="${i}">${p2(i)}</b>`).join('')}</div><u>:</u><div class="whl" data-k="分" tabindex="0" role="listbox" aria-label="几分">${分们.map(i => `<b data-v="${i}">${p2(i)}</b>`).join('')}</div></div>
+    <div class="tri">${早们.map(([v, t]) => `<button type="button" data-e="${v}">${t}</button>`).join('')}</div>`;
+  const 亮 = 说 => { el.querySelectorAll('.dys button').forEach(x => x.classList.toggle('on', x.dataset.v === 响态.日)); el.querySelectorAll('.tri button').forEach(x => x.classList.toggle('on', +x.dataset.e === 响态.提前)); el.querySelectorAll('.whl').forEach(w => w.querySelectorAll('b').forEach(x => x.classList.toggle('on', +x.dataset.v === 响态[w.dataset.k]))); if (说) 变(响值()); };
+  el.querySelectorAll('.whl').forEach(w => {
+    const 项 = [...w.children], 对 = 顺滑 => w.scrollTo({top: 项.findIndex(x => +x.dataset.v === 响态[w.dataset.k]) * 44, behavior: 顺滑 ? 'smooth' : 'instant'});
+    对(); let 等 = 0;
+    w.addEventListener('scroll', () => { cancelAnimationFrame(等); 等 = requestAnimationFrame(() => { const x = 项[Math.max(0, Math.min(项.length - 1, Math.round(w.scrollTop / 44)))], n = +x.dataset.v; if (n === 响态[w.dataset.k]) return; 响态[w.dataset.k] = n; 后端.震(0); 亮(true); }); }, {passive: true});
+    w.onclick = e => { const b = e.target.closest('b'); if (b) { 响态[w.dataset.k] = +b.dataset.v; 亮(true); 对(true); } };
+    w.onkeydown = e => { const k = {ArrowUp: -1, ArrowDown: 1}[e.key]; if (!k) return; e.preventDefault(); const i = 项.findIndex(x => +x.dataset.v === 响态[w.dataset.k]) + k; if (项[i]) { 响态[w.dataset.k] = +项[i].dataset.v; 亮(true); 对(); } };
+  });
+  $('.dys', el).onclick = e => { const b = e.target.closest('button'); if (b) { 响态.日 = b.dataset.v; 后端.震(0); 亮(true); } };
+  $('.tri', el).onclick = e => { const b = e.target.closest('button'); if (b) { 响态.提前 = +b.dataset.e; 后端.震(0); 亮(true); } };
+  亮(); const 在 = $('.dys .on', el); if (在) $('.dys', el).scrollLeft = 在.offsetLeft - 60;
+  变(响值());
+}
+const 响值 = () => { const 提醒 = `${响态.日} ${p2(响态.时)}:${p2(响态.分)}`; return {提醒, 提前: 响态.提前, 过: 点刻(提醒) - 响态.提前 * 6e4 <= Date.now()}; };
+const 网注 = () => 后端.原生 ? '' : '<p class="hint">网页版只管定时间，自己不会响。装了「有数」应用的手机到点响，电脑开着也会弹</p>';
+function 问响(d) {
+  纸(头('几点提醒', d.标题) + `<div id="rng"></div>${网注()}<div class="foot"><button type="button" class="btn" data-a="${d.提醒 ? '不响' : '收'}" data-no="${esc(d.编号)}">${d.提醒 ? '不提醒' : '取消'}</button><button type="submit" class="btn pri"></button></div>`, () => {
+    const x = 响值(); if (x.过) return '这个点已经过了，往后拨一拨';
+    if (x.提醒 === d.提醒 && x.提前 === (d.提前 || 0)) return; 后端.点({做: '提醒', 编号: d.编号, 认: d.认, 提醒: x.提醒, 提前: x.提前}); 后端.震(1); 说(`定好了，${点话(x)}${x.提前 ? ` 提前 ${x.提前} 分钟` : ''}响`);
+  });
+  响画($('#rng'), d, x => { const b = $('#dlg [type=submit]'); b.textContent = x.过 ? '这个点已经过了' : `${点话(x).replace(/ 周./, '')} 响`; b.disabled = x.过; });
+}
+function 问留(日0 = '') {
+  let 选 = 日0 || 日();
+  纸(头('记一行工作留痕', '做完了什么，月初写进上个月的工作记录') + `<textarea class="ta" name="内容" maxlength="300" placeholder="比如：开完碰头会，定下周三前交材料" data-f></textarea><div class="qk" id="hd">${[0, -1, -2, -3, -4, -5, -6].map(n => { const x = 加天(n); return `<button type="button" data-v="${x}">${n === 0 ? '今天' : n === -1 ? '昨天' : 周(解日(x)) + ' ' + 解日(x).getDate() + '日'}</button>`; }).join('')}</div>${脚('记下')}`, f => {
+    if (!f.内容) return '先写做了什么'; 后端.点({做: '留', 内容: f.内容.replace(/\s*\n\s*/g, '；'), 日: 选}); 后端.震(1); 说('记进工作留痕了');
+  });
+  const 亮 = () => $('#hd').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === 选)); 亮();
+  $('#hd').onclick = e => { const b = e.target.closest('button'); if (b) { 选 = b.dataset.v; 后端.震(0); 亮(); } };
+}
+function 看痕(序) {
+  const x = 现痕(后端.看()).find(y => String(y.序号) === 序); if (!x) return;
+  纸(头(差(x.日) === 0 ? '今天' : `${月日(x.日)} ${周(解日(x.日))}`, [x.类, x.来源 === '手机' ? '手机上记的' : x.来源 === '工作台' ? '电脑上记的' : ''].filter(Boolean).join('　')) + `<p class="hw">${esc(x.内容)}</p><div class="foot ${x.等 ? 'one' : ''}">${x.等 ? '' : '<button type="submit" class="btn red">去掉</button>'}<button type="button" class="btn" data-a="收">关闭</button></div>`, () => { 后端.点({做: '抹', 序号: x.序号, 认: x.认, 内容: x.内容}); 后端.震(1); 说('去掉了'); });
+}
 function 问加(期 = '') {
-  let 手选 = !!期, 有点 = false;
-  纸(`<div class="hd"></div><textarea class="big" name="标题" maxlength="80" rows="2" placeholder="要跟什么事？比如：周五收齐走访小结" data-f></textarea><div id="more"></div><div class="addf"><button type="button" class="lb" id="lb"></button><button type="button" class="lb" id="pt">要点</button><button class="btn pri" type="submit">${图('发', 18)}落一件</button></div><div id="cal"></div>`, f => {
+  let 手选 = !!期, 有点 = false, 响 = {提醒: '', 提前: 0}, 手响 = false, 开 = '';      // 手选、手响＝自己点过的，就不再跟着打的字变；开＝底下正摊着哪一块
+  纸(`<div class="hd"></div><textarea class="big" name="标题" maxlength="80" rows="2" placeholder="要跟什么事？比如：明天下午3点去交材料" data-f></textarea><div id="more"></div><div class="addf"><button type="button" class="lb" id="lb"></button><button type="button" class="lb" id="xb"></button><button type="button" class="lb" id="pt">要点</button></div><div id="cal"></div><div id="rng"></div><button class="btn pri ful" type="submit">${图('发', 18)}落一件</button>`, f => {
     if (!f.标题) return '先写是什么事';
-    后端.点({做: '落', 标题: f.标题.replace(/\s*\n\s*/g, ' '), 期限: 期, 要点: f.要点 || ''}); 后端.震(1); 说('加好了，正在发给电脑');
+    if (响.提醒 && 点刻(响.提醒) - 响.提前 * 6e4 <= Date.now()) return '提醒的点已经过了，往后拨一拨';
+    后端.点({做: '落', 标题: f.标题.replace(/\s*\n\s*/g, ' '), 期限: 期 || 响.提醒.slice(0, 10), 要点: f.要点 || '', ...(响.提醒 ? 响 : {})}); 后端.震(1); 说(响.提醒 ? `加好了，${点话(响)}${响.提前 ? ` 提前 ${响.提前} 分钟` : ''}响` : '加好了，正在发给电脑');
     if (页 === '事项' && 筛 !== '全部') { 筛 = '全部'; 画(); }
   });
-  const lb = $('#lb'), 标 = () => { lb.innerHTML = 图('历', 18) + (期 ? 近日(期) : '期限'); lb.classList.toggle('on', !!期); };
+  const lb = $('#lb'), xb = $('#xb'), 标 = () => {
+    lb.innerHTML = 图('历', 18) + (期 ? 近日(期).replace(/ 周./, '') : '期限'); lb.classList.toggle('on', !!期);
+    xb.innerHTML = 图('钟', 18) + (响.提醒 ? (响.提醒.slice(0, 10) === 期 ? '' : 近日(响.提醒.slice(0, 10)).replace(/ 周./, '') + ' ') + 响.提醒.slice(11) + (响.提前 ? ` 早${响.提前}分` : '') : '提醒'); xb.classList.toggle('on', !!响.提醒);
+  };
+  const 摊 = k => { const 原 = 开; 开 = 原 === k ? '' : k; $('#cal').innerHTML = ''; $('#rng').innerHTML = ''; if (开) document.activeElement.blur(); return !!开; };
   标();
-  $('#dlg textarea').oninput = e => { if (手选) return; const x = 认期(e.target.value); 期 = x ? x.期限 : ''; 标(); };
+  $('#dlg textarea').oninput = e => { const x = 认话(e.target.value); if (!手选) 期 = x.期限; if (!手响) { 响 = x.提醒 ? {提醒: 手选 && 期 ? 期 + x.提醒.slice(10) : x.提醒, 提前: x.提前} : {提醒: '', 提前: 0}; if (响.提醒 && 点刻(响.提醒) <= Date.now()) 响 = {提醒: '', 提前: 0}; } 标(); };
   $('#dlg textarea').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#dlg form').requestSubmit(); } };
   $('#pt').onclick = () => { if (!有点) { 有点 = true; $('#more').innerHTML = '<textarea class="ta" name="要点" maxlength="300" placeholder="要点，可以不写"></textarea>'; $('#pt').classList.add('on'); } $('#more textarea').focus(); };
-  lb.onclick = () => { if ($('#cal').innerHTML) { $('#cal').innerHTML = ''; return; } document.activeElement.blur(); 选期(期); $('#cal').onclick = e => { const b = e.target.closest('[data-a=挑]'); if (b) { 手选 = true; 期 = b.dataset.v; 标(); } }; };
+  lb.onclick = () => { if (!摊('历')) return; 选期(期); $('#cal').onclick = e => { const b = e.target.closest('[data-a=挑]'); if (!b) return; 手选 = true; if (响.提醒 && b.dataset.v && 响.提醒.slice(0, 10) === 期) 响.提醒 = b.dataset.v + 响.提醒.slice(10); 期 = b.dataset.v; 标(); }; };
+  xb.onclick = () => {
+    if (!摊('响')) return;
+    const 块 = $('#rng'); 块.innerHTML = `<div id="rn2"></div><button type="button" class="more" id="rno">不提醒</button>${网注()}`;
+    响画($('#rn2'), {...响, 期限: 期}, x => { 手响 = true; if (!手选 && (!期 || 期 === 响.提醒.slice(0, 10))) 期 = x.提醒.slice(0, 10); 响 = {提醒: x.提醒, 提前: x.提前}; 标(); });
+    $('#rno').onclick = () => { 响 = {提醒: '', 提前: 0}; 手响 = true; 标(); 摊('响'); };
+  };
 }
 function 问格(d, 支) {
   const g = d.回执.格.find(x => x.支行 === 支);
@@ -334,7 +444,7 @@ function 问格(d, 支) {
 }
 function 看支(支) {
   const x = 现().进行.filter(d => d.回执).map(d => ({d, g: d.回执.格.find(g => g.支行 === 支)})).filter(x => x.g);
-  纸(头(支, `${x.length} 件在收，${x.some(y => !齐(y.g)) ? `还差 ${x.filter(y => !齐(y.g)).length} 件` : '都交齐了'}`) + `<ul class="bl">${x.map(({d, g}) => `<li><div data-a="支到" data-no="${esc(d.编号)}">${esc(d.标题)}<small class="${格色[g.状态] === 'ok' ? 'c-g' : 格色[g.状态] === 'warn' ? 'c-warn' : 格色[g.状态] === 'info' ? 'c-b' : ''}">${esc(g.状态)}${g.共 && 格色[g.状态] === 'warn' ? ` ${g.填了}/${g.共}` : ''}${g.说明 && !齐(g) ? '：' + esc(g.说明) : ''}　${期话(差(d.期限))}</small></div>${齐(g) ? '' : `<button type="button" class="sm" data-a="支记" data-no="${esc(d.编号)}" data-b="${esc(支)}">记回复</button>`}</li>`).join('')}</ul><div class="foot one"><button type="button" class="btn" data-a="收">关上</button></div>`, () => false);
+  纸(头(支, `${x.length} 件在收，${x.some(y => !齐(y.g)) ? `还差 ${x.filter(y => !齐(y.g)).length} 件` : '都交齐了'}`) + `<ul class="bl">${x.map(({d, g}) => `<li><div data-a="支到" data-no="${esc(d.编号)}">${esc(d.标题)}<small class="${格色[g.状态] === 'ok' ? 'c-g' : 格色[g.状态] === 'warn' ? 'c-warn' : 格色[g.状态] === 'info' ? 'c-b' : ''}">${esc(g.状态)}${g.共 && 格色[g.状态] === 'warn' ? ` ${g.填了}/${g.共}` : ''}${g.说明 && !齐(g) ? '：' + esc(g.说明) : ''}　${期话(差(d.期限))}</small></div>${齐(g) ? '' : `<button type="button" class="sm" data-a="支记" data-no="${esc(d.编号)}" data-b="${esc(支)}">记回复</button>`}</li>`).join('')}</ul><div class="foot one"><button type="button" class="btn" data-a="收">关闭</button></div>`, () => false);
 }
 
 /* ================================================================ 提示 */
@@ -384,6 +494,12 @@ document.addEventListener('click', async e => {
   else if (a === '重开') { 后端.点({做: '重开', 编号: d.编号, 认: d.认}); 后端.震(1); 说('重新打开了'); }
   else if (a === '改期') { 收滑(); 问期(d); }
   else if (a === '记') { 收滑(); 问记(d); }
+  else if (a === '响') 问响(d);
+  else if (a === '不响') { 后端.点({做: '提醒', 编号: d.编号, 认: d.认, 提醒: '', 提前: 0}); 后端.震(1); 收层('纸'); 说('不提醒了'); }
+  else if (a === '留') 问留();
+  else if (a === '看痕') 看痕(b.dataset.v);
+  else if (a === '痕月') { 痕月 = +b.dataset.v; 画(); }
+  else if (a === '去试响') { 后端.去('试响'); 说('5 秒后响，现在可以锁屏', {久: 4500}); }
   else if (a === '加') 问加(b.dataset.v || (选日 != null ? 加天(选日) : ''));
   else if (a === '格') 问格(d, b.dataset.b);
   else if (a === '填') { const i = $('#dlg .in'); i.value = b.dataset.v; }

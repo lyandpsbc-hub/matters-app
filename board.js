@@ -108,7 +108,7 @@ function 行细(址) {
   const 上 = i === 't' ? w.total : w.rows[+i], r = j == null ? 上 : 上.children[+j], [首, ...列] = w.columns, 子 = r.children || [], 名 = c => c.label.startsWith('其中'), 对 = 成对(w.columns);
   let h = `<dl class="kv">${列.map((c, k) => { const v = r[c.key], n = c.fmt === 'text' || c.fmt === 'tag' ? null : 数值(v); return `<div class="${名(c) ? 'in1' : ''}${n == null && String(v ?? '').length > 14 ? ' up' : ''}"><dt>${esc(对[k + 1] ? 对[k + 1].join('·') : c.label)}</dt><dd class="${n ? 格类(c, n) : ''}">${c.fmt === 'tag' && v ? 签(v, (c.tags || {})[v]) : n != null ? 值字(n, c.fmt, c.signed) : esc(v == null || v === '' ? '—' : v)}</dd></div>`; }).join('')}</dl>`;
   if (子.length) { const z = 号 + '子'; delete 表态[z]; 表们[z] = {columns: [{...首, label: '分开看'}, ...w.columns.slice(1)], rows: 子, 上: [w.上, r[首.key]].filter(Boolean).join(' · ')}; h += `<div class="card pn sub">${表(表们[z], z)}</div>`; }
-  const 万 = w.columns.some(c => !c.fmt || c.fmt === 'wan'); 纸(头(r[首.key] ?? '', [j == null ? w.上 : 上[首.key], 万 ? '金额单位：万元' : ''].filter(Boolean).join('　')) + h + '<div class="foot one"><button type="button" class="btn" data-a="收">关上</button></div>', () => false);
+  const 万 = w.columns.some(c => !c.fmt || c.fmt === 'wan'); 纸(头(r[首.key] ?? '', [j == null ? w.上 : 上[首.key], 万 ? '金额单位：万元' : ''].filter(Boolean).join('　')) + h + '<div class="foot one"><button type="button" class="btn" data-a="收">关闭</button></div>', () => false);
 }
 
 const 月日短 = s => s ? s.split('-').map(Number).join('-') : '';
